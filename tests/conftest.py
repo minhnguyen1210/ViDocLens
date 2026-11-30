@@ -10,8 +10,7 @@ from vidoclens.serving.api import app
 
 
 @pytest.fixture
-def client(monkeypatch):
-    monkeypatch.setenv("VIDOCLENS_EXTERNAL_ENABLED", "false")
+def client():
     with TestClient(app) as test_client:
         yield test_client
 

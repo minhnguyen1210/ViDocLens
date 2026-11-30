@@ -1,5 +1,7 @@
 # Dự toán compute và chi phí Phase 0
 
+> **ADR-P5-004 (30/11/2026):** key OpenAI hết hạn và owner chọn phương án miễn phí; không còn ngân sách API cho Phase 5–7. Số API dưới đây là lịch sử Phase 2. Chi phí còn lại là GPU-giờ local (fallback Qwen3-VL-8B/4B NF4) và thời gian người review/gán OOD.
+
 Ngày lập Phase 0: **02/11/2026**; bổ sung kết quả Phase 2 ngày **03/11/2026**. Phần Phase 0 bên dưới là **mô hình ước tính và số đo pilot local**, không phải bill hoặc budget trả phí được duyệt. Tại mốc Phase 0, API cap là 0 USD/external disabled; không gọi dịch vụ trả phí hoặc thuê GPU. Số đo feasibility không phải accuracy benchmark.
 
 **Phase 2 đã hoàn tất:** grant riêng cap 20 USD cho 150 ảnh/511 keys; spent **6,080008 USD**, remaining 13,919992 USD, reserved/uncertain=0. Pilot/A1/A2/A3/A5 lần lượt 0,916010 / 1,214753 / 1,677962 / 1,750404 / 0,520879 USD. Đây là usage thực × price cards đã khóa, chưa đối soát invoice. Replay toàn bộ không thêm calls/spend. [Báo cáo](PHASE2_RESULTS.md), [protocol/price cards](PHASE2_WORKFLOW.md). Số dư không cấp quyền chi ngoài scope; mô hình giả định Phase 0 bên dưới không là reservation policy hiện hành.

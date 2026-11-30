@@ -1,0 +1,72 @@
+{
+  "protocol": "reference_ood_registration_v1",
+  "adr": "ADR-P5-006",
+  "registered_before_model_evaluation": true,
+  "test_or_ood_tuning_allowed": false,
+  "design_basis": "Owner has no real receipt photos (30/11/2026). Public Vietnamese receipt sets reuse MC-OCR images that are inside ReceiptVQA, so the Vietnamese slice is rendered; real images come from CC BY 4.0 non-Vietnamese receipts. Generator parameters, question templates, sampling, legibility and acceptance rules are fixed here before any model, OCR or teacher sees an OOD image; renderer development looked only at renders.",
+  "seed": 42,
+  "spot_check_fraction": 0.20,
+  "max_spot_check_error_rate": 0.03,
+  "spot_check_rule": "per slice: ceil(fraction x QA) QA ranked by digest([seed, qid]); slice accepted iff (incorrect + uncertain) / checked <= max_spot_check_error_rate; every flagged QA is excluded from final labels; a rejected slice is not repaired in place, it needs a new registration version",
+  "protected_inventory": "data/manifests/receiptvqa_ingestion_v1/images.jsonl",
+  "protected_inventory_sha256": "672c177c40759c776da3df2606c29c2e09adfe9aa6b8bcdc1cb802e5037be4aa",
+  "protected_features": "data/manifests/receiptvqa_features_v1/features.jsonl",
+  "protected_features_sha256": "6cf7b84e07e2ba88d8c919c15b5330437be9fcb08f6bf4172567f7f2ad12ad3a",
+  "dedup_rule": "vidoclens.data.ood_seed.candidate_reasons thresholds against every protected image; any edge quarantines the OOD document (excluded, not adjudicated)",
+  "slices": {
+    "synthetic_vi_receipt": {
+      "generator": "synth_receipt_v1",
+      "documents": 200,
+      "questions_per_document": 6,
+      "unanswerable_probability": 0.5,
+      "context_qualifier_probability": 0.3,
+      "capture_mix": {"clean": 0.2, "scan": 0.3, "photo": 0.5},
+      "paper_mix": {"58mm": 0.35, "80mm": 0.45, "A4": 0.20},
+      "categories": ["cafe", "tap_hoa", "sieu_thi_mini", "nha_hang", "quan_an", "xang_dau", "nha_thuoc", "dien_may", "tiem_banh", "thoi_trang"],
+      "a4_category": "hoa_don_gtgt",
+      "legibility": {"min_box_height_px": 12, "min_contrast": 60, "max_clipped_fraction": 0.05},
+      "photo_long_side_px": [1500, 2100],
+      "font_dir": "C:/Windows/Fonts",
+      "font_license_note": "Microsoft system fonts on the generation host, used only to render pixels; files are not redistributed. Release of rendered images needs a font-license review.",
+      "fonts": {
+        "arial": {"regular": ["arial.ttf", "edfbd22a3d088fc2f5d7c79b8c9c732df6dc878a60f0a80be0f92a3c7a634404"], "bold": ["arialbd.ttf", "4d59199834e7439c67ea4949407639961060b21b173833f566eb60ac6fd8f5af"]},
+        "times": {"regular": ["times.ttf", "0bf1b21b27b370039b60eca23d532c3fe3fb308750d8f13816db70a6cb666804"], "bold": ["timesbd.ttf", "cb8f85dedb0ab01792baad20da28d26773485ac9c21e112bb5c511a8b2001eee"]},
+        "courier": {"regular": ["cour.ttf", "e4a66a0259718d0c8f4b6e14319b4803ced45afbddf3abba8b8c3e2006856206"], "bold": ["courbd.ttf", "11e629cef937cd08f942aa1bd994a71302dbe2819c72c6d4c183a623acbb421a"]},
+        "consolas": {"regular": ["consola.ttf", "cf00b507b3286870cc5064ebd0633c303f70b491a4af25eec2d32df413db0179"], "bold": ["consolab.ttf", "7e8de70c92a891722bd3fbd623db005caab2bfe267e5dab5be46b95a44e0c7f1"]},
+        "tahoma": {"regular": ["tahoma.ttf", "9af03d4ad44a3b413d92f7de48b94aa7cc8a1471a75d498406eae837f62ee1d1"], "bold": ["tahomabd.ttf", "b16ed1a15e0cabea8d41d9f8899c253cd61ac466af5e3980d02bd0cf311c2267"]},
+        "segoe": {"regular": ["segoeui.ttf", "704eada12961a27fd271f7d3b09e2066520e758390c1776744eff430fee30f6e"], "bold": ["segoeuib.ttf", "b169e636719880976a97e94e3b1cb3dbe5f4a38eabc037bf9f2a9165154c3ad2"]},
+        "calibri": {"regular": ["calibri.ttf", "57e93ff143572bcc092c1f56202d43ddc07bb119aa104c6d7af163470fb551f6"], "bold": ["calibrib.ttf", "0a8296747536ead27d5f48f67e911cc3b207742b3f704e66995251d12fd422e5"]},
+        "verdana": {"regular": ["verdana.ttf", "6a8481fe107ee547893c018b13dba291c2020bec3de5da6525d9ac09f6bc2105"], "bold": ["verdanab.ttf", "f3245f5f38f61bd1ceefb0f1338a5b88a21e6220832c2f43a38bbc7e1547c36f"]}
+      },
+      "privacy": "fictitious merchants, streets and people; phone digits partly masked; no question asks for phone or tax code"
+    },
+    "public_real_cross_lingual": {
+      "questions_per_document": {"cord_v2": 6, "sroie_mirror": 3},
+      "documents": {"cord_v2": 100, "sroie_mirror": 150},
+      "sources": {
+        "cord_v2": {
+          "repository": "naver-clova-ix/cord-v2",
+          "revision": "7f0115a4b758a71d6473b8d085751692da2fef98",
+          "file": "data/raw/cord_v2/test.parquet",
+          "sha256": "51c65f1788faff392abe2a0b55b023eb23e9be551c509138eaa3a832514224e7",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "CORD: Park et al., NAVER Clova (github.com/clovaai/cord)",
+          "language": "id"
+        },
+        "sroie_mirror": {
+          "repository": "jsdnrs/ICDAR2019-SROIE",
+          "revision": "bffe40c26759f3376ec2b3ae9031dbba54cd587c",
+          "file": "data/raw/sroie_mirror/test.parquet",
+          "sha256": "04f8f31b45944cc6e6459a7a95c851a721fc93ffec0a5c29ece9ded734a684c2",
+          "license": "CC BY 4.0",
+          "license_url": "https://creativecommons.org/licenses/by/4.0/",
+          "attribution": "ICDAR 2019 SROIE, Huang et al.; mirror with minor annotation fixes by jsdnrs",
+          "language": "en"
+        }
+      },
+      "reference_rule": "answers are verbatim dataset annotation text that also appears as annotated words/lines; boxes are those annotated regions; fields without an unambiguous visible span are skipped, never re-typed; SROIE address is skipped (annotation joins lines with punctuation)",
+      "contamination_note": "public since 2019; pretrained VLMs may have seen these images"
+    }
+  }
+}

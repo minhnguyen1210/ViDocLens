@@ -1,6 +1,8 @@
 schema_version: '1.0'
 stage: foundation
 default_mode: local
+# Modes: local (student only), cascade (student + local fallback teacher). ADR-P5-004:
+# no external provider in v1, so nothing is sent off the host.
 external_enabled: false
 max_upload_bytes: 10485760
 max_image_pixels: 20000000

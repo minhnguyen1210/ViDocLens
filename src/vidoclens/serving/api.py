@@ -1,7 +1,10 @@
-"""CPU scaffold with real input validation and explicit unavailable inference."""
+"""CPU scaffold with real input validation and explicit unavailable inference.
+
+ADR-P5-004: v1 is local-only. ``cascade`` means student + local fallback teacher on the same
+host; no mode sends data to an external provider, and requests asking for it are refused.
+"""
 
 import io
-import os
 import warnings
 from typing import Annotated, Literal
 
@@ -14,7 +17,7 @@ from vidoclens import __version__
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_IMAGE_PIXELS = 20_000_000
 ALLOWED_TYPES = {"image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WEBP"}
-Mode = Literal["local", "openai", "cascade"]
+Mode = Literal["local", "cascade"]
 
 app = FastAPI(title="ViDocLens", version=__version__, description="Phase 0 foundation")
 
@@ -53,13 +56,10 @@ async def validate_image(image: UploadFile) -> None:
         await image.close()
 
 
-def validate_external(mode: Mode, allow_external: bool) -> None:
-    if mode != "local" and not allow_external:
-        fail(
-            403, "external_processing_not_allowed", "Explicit external-processing consent required."
-        )
-    if mode != "local" and os.environ.get("VIDOCLENS_EXTERNAL_ENABLED", "false").lower() != "true":
-        fail(403, "external_processing_disabled", "External processing is disabled on this server.")
+def validate_external(allow_external: bool) -> None:
+    """No external provider exists in v1 (ADR-P5-004); consent cannot enable one."""
+    if allow_external:
+        fail(403, "external_processing_disabled", "This server has no external provider.")
 
 
 @app.get("/health/live")
@@ -86,7 +86,7 @@ async def vqa(
         await image.close()
         fail(422, "empty_question", "Question must contain text.")
     try:
-        validate_external(mode, allow_external)
+        validate_external(allow_external)
     except HTTPException:
         await image.close()
         raise
@@ -101,7 +101,7 @@ async def extract(
     allow_external: Annotated[bool, Form()] = False,
 ) -> None:
     try:
-        validate_external(mode, allow_external)
+        validate_external(allow_external)
     except HTTPException:
         await image.close()
         raise

@@ -8,7 +8,7 @@
 - [ ] Code license do chủ dự án chọn; hiện chưa mặc định gán license cho toàn repo.
 - [ ] Base model, adapter, dataset, teacher output, ảnh demo và dependencies có quyền dùng/phân phối phù hợp.
 - [ ] Không có secrets, raw PII, dataset hoặc artifact không được phép trong Git/image/public storage.
-- [ ] External routing có policy server, quyền dữ liệu và lựa chọn request tường minh; mặc định tắt.
+- [ ] v1 không có provider external (ADR-P5-004): request `allow_external=true` bị từ chối 403; fallback local không gửi dữ liệu khỏi host. Bật external sau này cần ADR, quyền dữ liệu và lựa chọn request tường minh.
 
 ## Bằng chứng chất lượng và artifact
 
@@ -17,13 +17,13 @@
 - [ ] Track B có đánh giá theo field; missing/ambiguous values không được tự điền.
 - [ ] Regression fixtures bao gồm sai chữ số, sai trường, thiếu evidence, abstention và input lỗi.
 - [ ] Model/data cards đầy đủ số thực, giới hạn và provenance.
-- [ ] Release manifest ghim commit, lock/container digest, base/adapter/processor/OCR/verifier/schema/config cùng checksums.
+- [ ] Release manifest ghim commit, lock/container digest, base/adapter/processor/fallback model+profile/OCR/verifier/router/schema/config cùng checksums.
 
 ## Triển khai và vận hành
 
 - [ ] GPU load/inference smoke và VRAM thực pass trên host đích; liveness/readiness phản ánh đúng trạng thái.
 - [ ] Upload/queue/rate/timeout limits, auth/TLS và bounded concurrency đã kiểm tra.
-- [ ] Log không lộ dữ liệu; budget ledger và policy local-only được kiểm tra bằng lỗi giả lập.
+- [ ] Log không lộ dữ liệu; policy local-only, fallback timeout/circuit và VRAM student+fallback được kiểm tra bằng lỗi giả lập.
 - [ ] Backup đã restore thử; rollback toàn bundle về release trước đã diễn tập.
 - [ ] Upload tạm/cache có retention và cleanup, kể cả khi request lỗi.
 - [ ] Lưu URL/môi trường đích, release ID, log smoke, known issues, người chịu trách nhiệm và ngày phát hành.

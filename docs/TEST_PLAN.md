@@ -101,3 +101,38 @@ preflight coverage hoặc proof flag sau success đều phải bị từ chối.
 Final WSL code checks are bound at artifacts/phase4/checks_final_wsl_v1/checks.json: pytest 485 passed (one Starlette/httpx deprecation warning), Ruff pass, format pass (188 files), doctor pass with inference_not_ready, 71 schemas match, and repository policy pass (334 candidates). No new Windows run or GitHub CI was performed after this final check set.
 
 Separate GPU/evaluation evidence includes all nine matched 191-update runs, predictions/evaluations at checkpoints 96 and 191 over 666 dev questions each, 12-result comparison/replay, completed human review, and Phase3 preservation replay. G4 passed 10/10. CPU tests alone do not establish these execution results; see [STATUS](STATUS.md), [Phase4 report](PHASE4_RESULTS.md), and [G4 report](../artifacts/phase4/g4_report_reviewed_v2.json).
+
+## Phase 5 verifier v2 — 26/11/2026
+
+[test_verifier_v2.py](../tests/unit/test_verifier_v2.py) kiểm biên nhóm số v2 (ngày trước giờ được
+nhận; nhóm nghìn, đuôi thập phân, dấu, % bị chặn; đơn vị tách token được nhận), v1 giữ luật cũ và
+config v1 từ chối tùy chọn v2, field unknown nhận với rule score thấp, field fail và chuỗi trùng
+nhãn khác vẫn abstain, OCR score chỉ là feature, contract quyết định từ chối evidence field fail,
+gói review blind không lộ gold/stratum và summary từ chối thiếu attestation/thiếu mẫu/sai fixture.
+Fixtures tổng hợp không là metric verifier; số thật ở [STATUS](STATUS.md).
+
+## Phase 5 fallback local — 30/11/2026
+
+[test_fallback_local.py](../tests/unit/test_fallback_local.py) kiểm prompt image-only giữ nguyên
+`raw_single_v1`, prompt image+OCR chèn OCR theo reading order trước câu hỏi, OCR thiếu/vượt cap là
+failure (không cắt), raw output giữ nguyên và failure không mang đáp án, profile bind registration/
+prompt/implementation/snapshot đúng model, profile frozen cần evidence, gate yêu cầu strict EM *lớn
+hơn* reference và chặn runtime error, completion <90%, peak >11 GiB. Fixtures tổng hợp, không là metric.
+
+Cascade/routing theo ADR-P5-004: [test_cascade.py](../tests/unit/test_cascade.py) kiểm backend
+`local=True` trả lời không cần external gate/budget/cache, vẫn verify teacher, một lượt, lỗi/chi phí
+khác 0/profile lệch đều abstain và không gọi cloud, `external_attempted` không thể đúng khi không có
+`fallback_attempted`. [test_phase5_workflow.py](../tests/unit/test_phase5_workflow.py) kiểm routing
+grid tính GPU-ms ghi nhận của fallback làm cost mặc định, USD chỉ khi `cost_metric="usd"`.
+API: [test_api.py](../tests/contract/test_api.py) kiểm mode `openai` bị 422, `cascade` local không cần
+consent, `allow_external=true` bị 403.
+
+## Phase 5 OOD reference, spot-check AI và G5 — 30/11/2026
+
+[test_ood_reference.py](../tests/unit/test_ood_reference.py) kiểm renderer tất định, task OOD không mang
+identity ReceiptVQA, gói kiểm 20% mỗi lát tất định, curation loại mẫu gắn cờ và từ chối lát vượt ngưỡng,
+submission AI bắt buộc `ai_protocol_sha256`/`blind_readings_sha256` và không bao giờ đặt
+`human_review_requirement_met=true`, curate AI từ chối khi hash bài đọc không khớp, luật lát B v2 bỏ
+giá trị SROIE có chữ cái và giá trị CORD ghép từ/đếm kèm `x`. [test_contracts.py](../tests/unit/test_contracts.py)
+kiểm `Prediction` v1 không có backend/exposure external. G5 audit replay artifacts thật; JUnit
+`failure_tests_v2.xml` (test_cascade, test_api, test_fallback_local) 53/53. Fixtures tổng hợp không là metric.

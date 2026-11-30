@@ -1,142 +1,152 @@
 # Trạng thái ViDocLens
 
-Cập nhật: **05/11/2026 (Asia/Saigon)** · Owner: **Nguyễn Hữu Gia Minh**.
+Cập nhật 30/11/2026. **G0–G5 đạt local**; Phase 6–7 chưa làm. SOT v1.20 / ADR-P5-007. [Kết quả Phase 5](PHASE5_RESULTS.md).
+Không có release, final suite chưa chạy, inference API chưa ready.
 
-**G0–G4 đã đạt local; Phase 4 hoàn tất theo SOT v1.14 / ADR-P4-003.** [Báo cáo Phase 4](PHASE4_RESULTS.md) · [G4 evidence](../artifacts/phase4/g4_report_reviewed_v2.json). Phase 5–7 chưa triển khai; API serving vẫn inference_not_ready.
+**30/11 — G5 đạt local (ADR-P5-007):** theo chỉ dẫn owner, assistant tự chấm spot-check OOD theo quy
+trình đăng ký trước `configs/ood/ai_spot_check_v1.json` (đọc blind, hash bài đọc trước khi hiện tham
+chiếu, phân xử trên pixel). Bài chấm ghi `reviewer_type=ai`, **không phải human review**, không đứng
+tên owner; owner duyệt gửi ảnh CORD/SROIE trong gói kiểm tới Anthropic chỉ cho việc này. v1: lát A đạt,
+lát B bị loại (7,94%) do luật dựng tham chiếu → owner chọn v2 (`configs/ood/reference_ood_v2.json`, chỉ
+sửa luật lát B). v2: cả hai lát đạt; curate → preregister → audit G5 **5/5**.
 
-[SOT](../SOURCE_OF_TRUTH.md) quy định gate; [CONTRIBUTING](../CONTRIBUTING.md) quy định workflow/Git; [history](STATUS_HISTORY.md) giữ lịch sử; [ADR](DECISIONS.md) ghi quyết định. Không suy phần trăm toàn dự án từ số phase/tests. Local done khác commit, push, CI và release.
+**30/11 — trước đó:** verifier v2 `open-tau-010` (owner review 97 QA), fallback local Qwen3-VL-8B
+image+OCR (ADR-P5-004, key OpenAI hết hạn, owner chọn miễn phí), routing ngưỡng 1.0 (không điểm nào đạt
+target, owner freeze kèm hạn chế, ADR-P5-005). Chi tiết snapshot trước ở [STATUS_HISTORY](STATUS_HISTORY.md).
 
-## Bảng phase hiện hành
+| Phase/task | State | Evidence / bước tiếp |
+|---|---|---|
+| 0–2 | done | Environment, split, evaluator, API baseline; reports lịch sử |
+| 3 | done | G3 9/9; ba seed G10; không retrain |
+| 4 | done | G4 10/10; artifacts/report giữ nguyên |
+| P5-001 tích hợp tooling | done local | c2540fd nhập chọn lọc lên main f91c2df |
+| P5-002 cohort/export/inference | done local | Export 666 observations; GPU smoke tái tạo 666/666 answers + token IDs |
+| P5-003 verifier/freeze | done local | Owner review 97 QA; freeze `open-tau-010` ở `verifier_freeze_v2` (profile `a6c7b854…0d08`) |
+| P5-004a fallback local | done local | `q8b-image-ocr` (61,71% > P2 42,94%), freeze `fallback_freeze_v1` |
+| P5-004 calibration/cascade | done local (target **không đạt**) | Ngưỡng 1.0, freeze `routing_freeze_v1`; serving chưa nạp |
+| P5-005 OOD/final manifest/G5 | **done local** | OOD v2 2.014 QA/446 tài liệu; spot-check AI 404 mẫu; `final_suite_plan.json` (`1e0e8758…`); `g5_audit.json` (`b21470bb…`) 5/5 |
+| 6 | planned | Serving nạp freeze, Gradio overlay, KIE 4 field, chạy final suite test/OOD, GPU container, E2E/load, backup/rollback |
+| 7 | planned | Báo cáo, data/model card hoàn chỉnh, gói tái lập |
 
-| Phase | Mục tiêu | State | Gate / bằng chứng / bước tiếp |
-|---|---|---|---|
-| 0 | Nền móng, dữ liệu/môi trường | **done** | G0: GPU/OCR thật, hash locks và dựng lại; ADR-018 |
-| 1 | Data, OCR, evaluator, OOD khởi đầu | **done** | G1 theo AI protocol ADR-021; [báo cáo](PHASE1_RESULTS.md), không là human gold/final OOD |
-| 2 | Teacher, ledger/cache và API baselines | **done** | G2 live evidence; [báo cáo](PHASE2_RESULTS.md), ADR-025 |
-| 3 | Student training / gold-only | **done (local)** | G3 **9/9** tiêu chí đạt; smoke/resume/reload, L1 + hai checkpoint × ba seed, raw metric replay và continuation provenance |
-| 4 | Silver và chưng cất | **done (local)** | G4 **10/10 tiêu chí** pass; 9 matched runs, 12 results, human review thật và final replay; [báo cáo](PHASE4_RESULTS.md) · [gate](../artifacts/phase4/g4_report_reviewed_v2.json) |
-| 5 | Verifier/cascade, calibration, full OOD | planned | Cần G4 model bundles và calibration/full OOD |
-| 6 | API/demo thật, final eval/deploy | planned | Cần G5, runtime/host và release gates |
-| 7 | Báo cáo, release/tái lập | planned | Cần final suite/reproducibility/release evidence |
+## G5 audit (`artifacts/phase5/g5_v1/g5_audit.json`, `phase5_g5_audit_v1`)
 
-## Công việc Phase 3 đã hoàn thành
+| Tiêu chí SOT §22 | Kết quả | Bằng chứng |
+|---|---|---|
+| Không sửa digit bằng fuzzy | pass | snap dev_select 17 / dev_calibrate 22, digit edit 0 / 0 |
+| External gates được kiểm thử | pass | JUnit `failure_tests_v2.xml` 53/53 (`test_cascade`, `test_api`, `test_fallback_local`), `8170b983…` |
+| Teacher cũng được verify | pass | teacher-all thô 1.299 answered → qua verifier 683; điểm chọn = teacher-verified |
+| Cùng operating point cho test | pass | verifier/routing hash khớp freeze; `min_local_score=1.0`; 950 ảnh test; `execution_enabled=false` |
+| Không tune trên OOD/test | pass | routing chọn trên dev_calibrate; OOD v2 đăng ký trước, 0 lượt model trên OOD |
 
-| ID | Công việc | State | Evidence |
-|---|---|---|---|
-| P3-001 | Training feasibility, loss mask, save/load/resume | **done** | Preflight toàn G10/dev; smoke52 và resume50→52; adapter diff0, greedy/fresh-process reload khớp |
-| P3-002 | L1/L2-k10 ba seed và selection | **done** | Ba seed17/42/2026 train đủ191 updates/3.053 unique QA; L1 + 6 dev runs đủ666 QA mỗi run; chọn step191 cho cả ba seed |
-| P3-003 | Continuation, final audit và bàn giao | **done** | Contract/schema,20 continuation cases; parent/partial giữ nguyên; metric replay; mean/std/paired CI/compute, model card và docs |
+Hạn chế ghi trong audit: routing không đạt target (ADR-P5-005); OOD là reference set với spot-check AI,
+không phải human review hay hóa đơn tiếng Việt thật do người gán (ADR-P5-006/007); audit replay artifacts,
+không phải CI, không chứng nhận kết quả test.
 
-Không train lại sau pause. Seed2026/step96 cũ có238/666 predictions được giữ riêng; chạy mới đủ666 ở `continuation_v1`, rồi step191. Parent `campaign_v1` vẫn `complete=false`/SIGINT exit-2; [manifest continuation](../artifacts/phase3/continuation_manifest_v1.json) bind10 completed runs và1 partial cũ. G3 đạt trên evidence hoàn chỉnh, không sửa lịch sử thành công giả.
+## OOD reference v2 (ADR-P5-006/007, chưa có model nào chạy trên OOD)
 
-## Kết quả dev Phase 3
+| Lát | Tài liệu | QA | Trả lời được | Mẫu kiểm | Đúng / sai / không chắc | Tỷ lệ gắn cờ (Wilson 95% trên) |
+|---|---:|---:|---:|---:|---|---|
+| A `synthetic_vi_receipt` (dùng lại nguyên byte v1) | 199 | 1.174 | 1.076 | 235 | 233 / 0 / 2 | 0,85% (3,05%) → đạt |
+| B `public_real_cross_lingual` (luật v2) | 247 (CORD 97, SROIE 150) | 844 | 844 | 169 | 167 / 0 / 2 | 1,18% (4,21%) → đạt |
 
-Tập dev cố định100 components/666 QA, numeric379 QA. Chỉ dùng dev_select, không test/OOD/audit/dev_calibrate; training chỉ G10 gold, không API output.
+- Curation `artifacts/phase5/ood_curated_v2`: loại 4 QA gắn cờ → **2.014 QA**. Set `ood_reference_v2/set`
+  (`44d722c3…`), packet `ood_spotcheck_v2` (`7c2407e0…`), bài chấm `ood_spotcheck_ai_v2/phase5-ood-spotcheck.json`
+  (`742823c0…`) kèm `blind_readings.jsonl`, `reveal_log.jsonl`, verdicts/adjudication từng lô.
+- Gắn cờ v2: lát A #112/#413 (tham chiếu "không trả lời được" nhưng hóa đơn GTGT in đơn vị bán + ô "Người bán
+  hàng"); lát B: `@11000` dính ký hiệu đơn giá, `2,091` dấu phân cách không xác định trên ảnh mờ.
+- v1 (bằng chứng, không preregister): lát B 15/189 gắn cờ — 8 SROIE viết hoa khác ảnh (`Gerbang Alaf…`,
+  `01/APR/2017`), 3 CORD chèn khoảng trắng (`Rp 35.000`), 3 đếm kèm `x`, 1 dấu phân cách mờ, 1 công ty mơ hồ.
+  v2 bỏ các giá trị có chữ cái của SROIE (chỉ còn date số/total) và yêu cầu giá trị CORD là đúng một từ.
+- Dedup v2 với 9.500 ảnh ReceiptVQA: vẫn cách ly `cord:0039`, `cord:0099`, `synthvi:0110`; khoảng cách nhỏ
+  nhất full 6/rotation 6/crop60 6/gradient 7.
 
-| Arm được chọn | Step | Strict EM | Token F1 | ANLS | Numeric EM |
+## Human review verifier v2 (97 QA blind, reviewer Minh)
+
+| Stratum (quần thể) | Mẫu | Đúng / sai / chưa chắc | Nhầm field | Bất đồng gold |
+|---|---:|---|---:|---:|
+| snapped (17) | 17 | 6 / 10 / 1 | 5 | 3 |
+| accepted, gold đúng (126) | 20 | 20 / 0 / 0 | 0 | 0 |
+| accepted, gold sai (78) | 20 | 4 / 15 / 1 | 12 | 4 |
+| abstained, raw gold đúng (157) | 20 | 20 / 0 / 0 | 0 | 0 |
+| abstained, raw gold sai (288) | 20 | 5 / 15 / 0 | 11 | 0 |
+
+Ước lượng theo trọng số quần thể: ~67% trong 221 câu answered đúng theo người (gold EM 58,4%),
+~23% nhầm field; ~51% trong 445 câu abstain có raw đúng. Summary `human_review_summary.json`
+(SHA `92987187…`); hạn chế nhầm field/snap 6/17 ghi trong rationale freeze.
+
+## Calibration và routing dev_calibrate (1.303 QA/190 ảnh, cache_miss, 0 API)
+
+Đầu vào: student P2 seed42/step191 (`calibration_student_v1`), PaddleOCR cùng cấu hình dev
+(`calibration_ocr_v1`, 190/190 ok, 8.532 span), fallback 8B freeze cho mọi QA
+(`calibration_teacher_v1`: 1.299 answered/4 unanswerable, 0 lỗi, generation 1.448 s, peak reserved
+7,34 GB). Verify student: 510 answered/793 abstain (missing_evidence 600, ambiguous 172).
+
+| Điểm | Strict EM | Local cov | Coverage | Selective EM | GPU fallback / all |
 |---|---:|---:|---:|---:|---:|
-| L1 zero-shot | — | 34,38% | 41,96% | 54,47% | 47,49% |
-| L2 seed17 | 191 | 45.65% | 53.18% | 64.02% | 61.21% |
-| L2 seed42 | 191 | 45.80% | 53.17% | 63.67% | 61.74% |
-| L2 seed2026 | 191 | 46.55% | 54.21% | 64.24% | 62.01% |
-| **L2 mean (3 seeds)** | — | **46.00%** | **53.52%** | **63.98%** | **61.65%** |
+| Teacher-all thô (không verify) | 61,63% | — | 99,69% | 61,82% | 1,00 |
+| Teacher-all qua P3-check | 35,61% | 0% | 52,42% | 67,94% | 1,00 |
+| Ngưỡng 0.0 | 33,23% | 39,14% | 58,56% | 56,75% | 0,64 |
+| Ngưỡng 0.5 | 35,53% | 1,53% | 52,57% | 67,59% | 0,98 |
+| **Ngưỡng 1.0 (rule, freeze)** | **35,61%** | 0% | 52,42% | 67,94% | 1,00 |
 
-EM sample SD **0.483 điểm %**. Mean L2−L1 **+11.612 điểm %**, paired95% CI **[8.736; 14.467]** (2.000 group resamples, seed42). Bootstrap không bao gồm training variance; đây là dev selection, không phải final test hoặc ensemble.
+Không điểm nào `targets_met` (local ≥70%, cost ≤0,40, EM gap ≤2 pp). Paired EM ngưỡng 1.0 so
+teacher thô −26,0 pp, group bootstrap 95% [−28,7; −23,5] (189 nhóm). Kết luận: student local không
+cải thiện EM ở mọi ngưỡng; verifier đổi coverage lấy precision. Đây là counterfactual replay, không
+đo hàng đợi/latency end-to-end; số dev_calibrate dùng để chọn nên không là ước lượng cuối.
 
-Training peak reserved3,3008GiB trên RTX3060 12GB; max train sequence462/target105,0 truncate. Ba lượt train tổng108,10 phút cho updates; 12 matched runs ước tính7,21 training GPU-hours, chưa gồm label/OCR/eval/load/save/retry. [Chi tiết compute](PHASE0_BUDGET.md). Context2048 là ceiling, chưa stress-test worst-case mọi chuỗi2048.
+## Fallback local dev_select (ADR-P5-004, 666 QA/100 ảnh, một QA/request)
 
-## Kiểm tra local mới nhất — tích hợp Phase4
+| Candidate | Strict EM | Đúng | ANLS | Token F1 | p50/p95 s | Peak GiB | Verified P3-check cov / sel EM | EM trên 445 QA student abstain |
+|---|---:|---:|---:|---:|---|---:|---|---:|
+| **q8b-image-ocr (chọn)** | **61,71%** | **411** | 82,18% | 72,88% | 1,05 / 1,68 | 6,42 | 45,35% / 69,54% | 58,20% |
+| q4b-image-ocr | 55,11% | 367 | 75,94% | 65,16% | 0,80 / 1,42 | 4,21 | 51,80% / 54,49% | 51,91% |
+| q8b-image | 47,75% | 318 | 72,90% | 57,70% | 0,85 / 1,48 | 6,26 | 28,08% / 74,33% | 46,52% |
+| P2 student (tham chiếu) | 42,94% | 286 | | | | | | |
+| 4B image-only Phase 4 (lịch sử) | 36,49% | | 61,34% | | | 4,28 | | |
 
-| Kiểm tra | Kết quả thực tế |
-|---|---|
-| Windows Python3.14.9 pytest | **475 passed, 10 skipped** tại integration v6 (trước final WSL run) |
-| WSL ML-repro Python3.11.14 pytest | **485 passed**, CPU suite, CUDA_VISIBLE_DEVICES rỗng; final run v1 |
-| Ruff check / format | Final WSL: đạt; 188 Python files |
-| Schema drift | Final WSL: **71 schemas match** |
-| File policy / YAML | Final WSL: đạt 334 candidates; không là secret/license scanner |
-| Preservation | **1.523/1.523 files** khớp SHA/size: toàn artifacts Phase3, frozen split, PROJECT_OVERVIEW |
-| Doctor / serving | `inference_ready=false`, `model_not_configured`; G4 không tự tích hợp API |
-| Git index | Rỗng; không stage/commit/push |
-| GitHub CI | main0060c32 run41628624494 đã success tại lần audit; chưa có CI cho working tree hiện tại |
+Cả ba qua gate; rule chọn theo strict EM. 0 runtime error, 0 cap; unanswerable 5/7/17. Không API,
+0 ảnh gửi ngoài. Số là in-sample dev_select (dùng để chọn); A3 API lịch sử 76,28% vẫn cao hơn.
+Generation phút: 12,6 / 9,6 / 10,2. Freeze: `artifacts/phase5/fallback_freeze_v1`
+(profile `a1c42dfd…f5ac`); `verify.pc.context` bind fallback này.
 
-[Windows integration v6](../artifacts/phase4/checks_integration_windows_v6/checks.json) ·
-[final WSL v1](../artifacts/phase4/checks_final_wsl_v1/checks.json) bind source/config/schema hashes.
-Final WSL pytest có một Starlette/httpx deprecation warning. CPU checks tách biệt với bằng chứng
-GPU/training; kết quả execution và G4 được báo riêng bên dưới.
+## Verifier dev_select (P2 seed42/step191, 666 QA/100 ảnh, OCR v5 dev)
 
-## Quyền và ranh giới còn hiệu lực
+| Hệ thống | Answered | Đúng | Coverage | Selective EM | Strict EM |
+|---|---:|---:|---:|---:|---:|
+| P2 thô | 666 | 286 | 100% | 42,94% | 42,94% |
+| v1 (cả 4 tau, đăng ký trước) | 8 | 4 | 1,20% | 50,00% | 0,60% |
+| v2 strict (4 tau) | 8 | 4 | 1,20% | 50,00% | 0,60% |
+| v2 open-tau-000 | 204 | 126 | 30,63% | 61,76% | 18,92% |
+| **v2 open-tau-010 (rule chọn)** | **221** | **129** | **33,18%** | **58,37%** | **19,37%** |
 
-- Phase2:511 requests/150 ảnh,6,080008 USD theo usage trong cap20 USD; replay511/511 cache hits không thêm calls/spend. [G2 report](../artifacts/phase2/final_v1/report.json). Không phát sinh API spend ở Phase3; số dư không mở thêm phạm vi benchmark.
-- Grant external bind đúng data/split/request keys Phase2; không tự mở test/OOD, dữ liệu mới hoặc serving. API output training export và Batch upload vẫn chưa cấp.
-- Phase 4 local open-weight hoàn tất theo grants/pools đã bind; không dùng evaluation cache API để train. G4 không mở API training export, serving hoặc public hosting.
-- G1 AI references giữ provenance; không coi là human gold/final OOD. Base model pretraining contamination chưa audit độc lập.
+Snap của candidate chọn: 17 lần, 3 sửa đúng, 3 làm hỏng câu vốn đúng, 0 chữ số. Lý do abstain:
+318 không có evidence OCR, 114 chuỗi lặp mơ hồ, 13 field unknown/conflict. Rule score của 213/221
+câu < 0,5 (field unknown) nên routing threshold cần lưới quanh 0,5. Số v2 là in-sample trên
+dev_select (rule phát triển từ chính lỗi v1); target local coverage ≥70% gần như không đạt.
 
-## Phase 4 — hoàn tất local
+## Việc owner cần làm (blocker và điều kiện gỡ)
 
-| ID | Công việc | State | Bằng chứng / điều kiện hoàn tất |
-|---|---|---|---|
-| P4-001 | Tích hợp offline trên main G3 | **done local** | Preservation 1.523/1.523 files; Phase 3 giữ nguyên |
-| P4-002 | Teacher local license/snapshot/pilot | **done local** | Raw single-QA đạt pilot gate; 666 QA, EM36,49%, coverage96,25%; snapshot/replay đã bind |
-| P4-003 | Full OCR / silver / filter freeze | **done local** | Train_fit 27.774 QA, OCR 4.073 ảnh, audit 3.454 QA; frozen filter và human review 100/100 replay pass |
-| P4-004 | Mixed sampler/trainer/comparison | **done local** | 9 runs × 191 updates; step96/191 predictions; 12-result exporter/comparison replay pass |
-| P4-005 | Holdout/human review/G4 | **done local** | G4 pass 10/10; [report](PHASE4_RESULTS.md), [checks](../artifacts/phase4/checks_final_wsl_v1/checks.json) |
+1. **Review và commit/push thủ công** thay đổi Phase 5 (không gồm `artifacts/`, `data/`, `.env`); chạy CI
+   GitHub (3.11/3.12) vì Windows `.venv` là Python 3.14.
+2. Quyết định cho Phase 6: host/domain triển khai (local private demo trước), và có chạy final suite trên
+   test/OOD ngay khi serving xong hay không (chạy một lần, không thích nghi theo kết quả).
+3. Nếu muốn claim xác nhận/release mạnh hơn: thêm human spot-check thật cho OOD (§7.5), không bắt buộc cho G5.
 
-Hai lỗi được giữ lịch sử: pilot_v1 bị dừng khi Transformers ghi đè greedy bằng sampling;
-pilot_v2 khóa kwargs trực tiếp và có regression CPU trên stack thật. Parser legacy có thể
-loại cả nhóm vì1item sai schema; `strict_item_reparse_v1` là view có provenance riêng,
-không sửa raw/model output/cache, giữ valid siblings và fail đúng qid. Áp cùng policy cho
-pilot/grid/audit/train trước quality metrics; không đọc gold để chọn parser.
+## Kiểm tra đóng Phase 5 (30/11/2026)
 
-## Pilot teacher và filter dev đã đo
+- Windows (Python 3.14): pytest **613 passed/10 skipped**; WSL `vidoclens-ml-repro` (Python 3.11.14, đích CI):
+  **622 passed/1 skipped**; 1 cảnh báo Starlette/httpx. Ruff check/format pass 231 files; **100 schemas
+  match**; repo policy PASS 416 files; doctor inference_ready=false/model_not_configured.
+- Audit G5 chạy lại vào scratchpad: 5/5 pass, khớp `g5_audit.json`; verifier/routing hash khớp freeze.
+  `verify.integrity`: 257 source G4 (9 chỉ khác newline), preservation 1.523/1.523 pass.
+- Rà soát đồng bộ: không còn đường gọi API ngoài trong luồng v1 (`Prediction.backend` chỉ `local|cascade`,
+  `external_used=false`); code/config/script OpenAI Phase 2 giữ làm lịch sử, đã gắn nhãn, không key.
+  Đường dẫn dữ liệu cố định trong `verify.*` là input canonical có kiểm hash; không refactor file thuộc
+  implementation hash. Không 0 API trả phí; không model nào chạy trên OOD/test.
+- `configs/ood/reference_ood_v2.json` được đánh dấu `-text` trong `.gitattributes`: SHA `df415380…` (bytes CRLF)
+  đã bind vào artifacts OOD v2, nên git phải giữ nguyên bytes để clone mới replay đúng hash. Các config
+  Phase 5 khác là LF, không đổi khi commit.
+- Chưa có GitHub CI cho thay đổi Phase 5; không stage/commit/push (owner tự làm).
 
-Cùng cohort Phase 3: 666 QA/100 ảnh; cả hai cache được replay không gọi model thêm.
-Raw giữ 641 answered, 23 unanswerable và 2 incomplete; không có runtime inference error.
-
-| Candidate | Answered coverage | Strict EM | ANLS | Generation time | Gate |
-|---|---:|---:|---:|---:|---|
-| Structured + strict-item | 89,64% | 35,14% | 55,12% | 57,99 phút | Fail coverage 90% |
-| **Raw single-QA** | **96,25%** | **36,49%** | **61,34%** | **10,83 phút** | **Pass 5/5** |
-
-Raw EM = 243/666 so với L1 = 229/666. Đây là gate khả thi để chạy thí nghiệm;
-teacher chưa vượt L2 mean 46,00%. GPU peak reserved raw 4.599.054.336 bytes;
-time chỉ generation trên host dùng chung, không là latency serving hoặc end-to-end.
-[Selection](../artifacts/phase4/teacher_selection_v1/selection.json) giữ cả candidate
-thất bại; [raw report](../artifacts/phase4/teacher_selection_v1/raw_report.json) bind
-plan/source/cohort/cache/G3. Không hạ ngưỡng sau khi thấy kết quả.
-
-F1 chọn `tau-000` theo rule đã đăng ký: precision cao nhất, recall không thấp hơn
-exact-only. Trên dev: 111/641 nhãn hợp lệ được giữ (**17,32%**), 78 nhãn đúng;
-precision **70,27%**, recall **32,10%**, false accept 33 và false reject 165.
-[Grid đầy đủ](../artifacts/phase4/execution_v1/grid/grid.json) và
-[config đã freeze](../artifacts/phase4/execution_v1/labeling/freeze/config.json).
-Các số dev này không đại diện chất lượng holdout; xem outcome holdout đo riêng bên dưới. Không chỉnh rule theo audit.
-
-## Holdout, human review và G4 đã hoàn tất
-
-Trên 3.454 QA audit, teacher có **3.315 answered, 120 unanswerable, 19 incomplete**;
-OCR hoàn tất 504/504 ảnh với 22.387 spans. F1 freeze giữ 588/3.315 eligible:
-precision **67,18%**, recall **32,54%**, retention **17,74%**, false accept **193**,
-false reject **819** (1.214 correct eligible/395 correct kept). Đây là outcome audit;
-không dùng để tune lại filter. OCR confidence bins chỉ là proxy của engine, không là
-human quality hoặc chứng nhận đáp án đúng nghĩa trường.
-
-Reviewer thật đã xem ảnh và điền đủ **100/100 judgments** (25 mỗi stratum) cùng
-attestation; replay qua [human review summary](../artifacts/phase4/g4_report_reviewed_v2_human_review.json)
-đạt. G4 report pass **10/10**. [Báo cáo kết quả](PHASE4_RESULTS.md) chứa metrics,
-hạn chế và evidence chi tiết.
-
-Worker Phase 4 đã dừng sau khi sinh nhãn, OCR, comparison và G4 hoàn tất. Worker cache
-phụ v1 bị OOM sau 444/2.037 ảnh; partial/cache/logs được giữ nguyên. OCR recovery v2
-và run chính đã hoàn tất pool đúng identity; các attempt dở không được tính thành full
-run. [Recovery v2](../artifacts/phase4/ocr_cache_recovery_v2.json) và
-[execution runbook](PHASE4_EXECUTION.md) lưu provenance.
-
-## Bàn giao và bước tiếp theo
-
-- **Phase 4:** complete local; G4 pass 10/10. [Báo cáo](PHASE4_RESULTS.md) · [gate](../artifacts/phase4/g4_report_reviewed_v2.json) · [comparison](../artifacts/phase4/execution_v1/comparison/comparison.json) · [final checks](../artifacts/phase4/checks_final_wsl_v1/checks.json).
-- **Campaign recovery:** 9 matched runs, 12-result export và comparison complete. Parent campaign.json vẫn complete=false vì SIGINT có chủ đích sau lượt6; không sửa lịch sử. Run7 cũ tại75/191 được giữ với SHA manifest; run7 mới chạy từ step0 rồi hoàn tất cùng run8–9. [Continuation state](../artifacts/phase4/recovery_after_run6_v1/continuation.json).
-- **Checks:** WSL CPU suite 485 passed; Ruff, format, doctor,71 schemas và repository policy pass. Serving vẫn model_not_configured/inference_ready=false; không có CI GitHub mới, Docker/release chưa xác minh.
-- **Git:** working tree chứa thay đổi Phase4 để review; Git index trống. Không stage, commit hoặc push. Chủ dự án review rồi tự commit/push thủ công.
-- **Bước tiếp:** không còn bước kỹ thuật Phase4. Phase5 là task riêng theo SOT, chưa tự bắt đầu.
-
-Phase3 artifacts/source và PROJECT_OVERVIEW giữ nguyên. Parent campaign partial, interrupted run7, logs/cache/checkpoints được giữ như evidence; local completion không đồng nghĩa commit, push, CI hoặc release.
+G4 artifacts, Phase3 checkpoints, frozen split và PROJECT_OVERVIEW bất biến. AI OOD spot-check không là
+human gold. Lịch sử trước: [STATUS_HISTORY](STATUS_HISTORY.md).

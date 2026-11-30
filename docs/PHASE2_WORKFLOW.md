@@ -1,5 +1,7 @@
 # Phase 2 — Teacher, ledger và baseline API
 
+> **Lịch sử — ADR-P5-004 (30/11/2026):** key đã hết hạn (401) và bị xóa khỏi `.env`. Không chạy live/Batch mới; chỉ dùng workflow này để đọc protocol hoặc replay cache. Fallback hiện hành ở [Phase 5 workflow](PHASE5_PC_WORKFLOW.md).
+
 Protocol `phase2_api_v1`, ngày 02/11/2026, SOT §10/13/22 và ADR-023. Đây là workflow thực thi, không phải tuyên bố G2 đã đạt. Hiện trạng và số đo thật ở [STATUS](STATUS.md); kết quả local ở [PHASE2_RESULTS](PHASE2_RESULTS.md).
 
 ## Phạm vi đã khóa

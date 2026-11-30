@@ -6,3 +6,7 @@
 *.yml text eol=lf
 *.sh text eol=lf
 *.ps1 text eol=crlf
+*.html text eol=lf
+# Hash-bound registration written with CRLF; its SHA-256 (df415380...) is bound into OOD v2 artifacts.
+# Keep bytes exact so a fresh checkout replays the same hash (ADR-P5-007).
+configs/ood/reference_ood_v2.json -text

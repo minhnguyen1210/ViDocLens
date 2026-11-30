@@ -1,0 +1,23 @@
+{
+  "protocol": "phase5_routing_grid_v1",
+  "partition": "dev_calibrate",
+  "verifier_freeze": "artifacts/phase5/verifier_freeze_v2",
+  "fallback_freeze": "artifacts/phase5/fallback_freeze_v1",
+  "design_basis": "dev_select only: open-tau-010 P3-snap answered rule_score quantiles (n=221) min .321, p10 .440, p25 .469, p50 .491, p75 .499, p90 .500, max .995. Grid is dense in .30-.50 where dev_select scores lie; registered before any dev_calibrate student/teacher/verifier metric.",
+  "thresholds": [0.0, 0.3, 0.35, 0.4, 0.42, 0.44, 0.46, 0.47, 0.48, 0.49, 0.495, 0.5, 0.6, 0.8, 1.0],
+  "fallback_eligibility": "all_qids",
+  "fallback_eligibility_basis": "ADR-P5-004 local fallback: no external transfer, so every calibration QA may route to it; runtime errors and unhealthy OCR are still excluded by routing_grid",
+  "cost_metric": "fallback_gpu_ms",
+  "target_local_coverage": 0.70,
+  "target_cost_ratio": 0.40,
+  "max_em_gap_to_teacher": 0.02,
+  "selection_rule": {
+    "eligible_points": "pareto_dominated == false",
+    "primary": "lowest fallback_gpu_ms among points with strict_nfc_em >= teacher_all_raw.strict_nfc_em - max_em_gap_to_teacher",
+    "if_none_meet_gap": "highest strict_nfc_em",
+    "tie_breakers": ["local_coverage_desc", "threshold_desc"],
+    "owner_signs": "routing-select --selected-by/--rationale replays the grid; targets_met=false may be frozen with a recorded product limitation",
+    "test_or_ood_selection_allowed": false
+  },
+  "registered_before_calibration_metrics": true
+}

@@ -44,3 +44,6 @@ reports/**
 *.sqlite-*
 *.db
 *.log
+
+# Phase 5 private predictions, images and review artifacts.
+artifacts/phase5/

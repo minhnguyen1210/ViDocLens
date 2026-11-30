@@ -1,6 +1,6 @@
 # ViDocLens — Source of Truth
 
-> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.14**, ngày **05/11/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G4 đạt local**. Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4 hoàn tất local theo G4; Phase 5–7 chưa hoàn tất. Kết quả mới nhất xem STATUS.
+> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.20**, ngày **30/11/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G5 đạt local** (G5 ngày 30/11/2026, ADR-P5-007: OOD spot-check do AI theo chỉ dẫn owner, không phải human review). Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4–5 hoàn tất local theo G4/G5; Phase 6–7 chưa làm. **Từ 30/11/2026 (ADR-P5-004) dự án không dùng API trả phí:** fallback/teacher-all là VLM open-weight local; API OpenAI chỉ còn là bằng chứng lịch sử Phase 2. Kết quả mới nhất xem STATUS.
 >
 > Ý tưởng gốc được giữ nguyên trong [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md). Từ phiên bản này, mọi quyết định thực thi phải theo tài liệu này. Những câu tự nhận “source of truth” trong bản ý tưởng là bối cảnh lịch sử. Tiến độ thực tế ở [docs/STATUS.md](docs/STATUS.md); quyết định thay đổi ở [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -31,7 +31,7 @@ ViDocLens đọc **một ảnh hóa đơn/biên lai tiếng Việt** để:
 
 Phương pháp trung tâm là **chưng cất qua nhãn đầu ra có kiểm chứng**: teacher tạo câu trả lời → OCR và quy tắc kiểm tra bằng chứng → dùng nhãn được chấp nhận để SFT một VLM nhỏ. Đây là *response-based distillation / pseudo-label SFT*, không phải KL distillation trên logits, vì API không cung cấp phân phối teacher cần thiết.
 
-Hệ thống online dùng student trước, kiểm tra bằng chứng, và chỉ chuyển câu hỏi cần thiết sang teacher khi cả chính sách máy chủ, quyền trên dữ liệu và lựa chọn người dùng cho phép. Không đủ bằng chứng thì trả trạng thái từ chối, không tự điền giá trị.
+Hệ thống online dùng student trước, kiểm tra bằng chứng, và chỉ chuyển câu hỏi cần thiết sang **fallback teacher local** (cùng máy, không gửi ảnh ra ngoài; ADR-P5-004). Gửi dữ liệu cho provider bên ngoài không có trong v1; nếu thêm sau phải có ADR, quyền dữ liệu và lựa chọn người dùng. Không đủ bằng chứng thì trả trạng thái từ chối, không tự điền giá trị.
 
 ### 2.2 Phạm vi v1
 
@@ -40,7 +40,7 @@ Hệ thống online dùng student trước, kiểm tra bằng chứng, và chỉ
 | Ảnh JPEG/PNG/WEBP một trang, tiếng Việt và ký tự Latin thường gặp | PDF nhiều trang, video, chữ viết tay tổng quát |
 | Câu hỏi trích xuất trực tiếp từ ảnh | Hỏi kiến thức ngoài ảnh, tư vấn tài chính, phát hiện gian lận |
 | JSON bốn trường chính và giá trị chuẩn hóa có điều kiện | Bóc tách toàn bộ bảng hàng hóa, thuế phức tạp, hạch toán ERP |
-| Local, API baseline, cascade có kiểm soát | SaaS nhiều tenant, Kubernetes, hệ thống thanh toán |
+| Local, API baseline lịch sử (Phase 2, dev), cascade student → fallback local | SaaS nhiều tenant, Kubernetes, hệ thống thanh toán, gửi ảnh tới provider bên ngoài |
 | Demo Gradio, FastAPI, Docker, triển khai một máy GPU | Cam kết sẵn sàng cao nhiều vùng hoặc SLA thương mại |
 | Benchmark, ablation, báo cáo và hướng dẫn tái lập | Tuyên bố SOTA hoặc công bố weights trước khi đủ bằng chứng/quyền |
 
@@ -66,12 +66,12 @@ Việc dựng khung repo hoặc `/health/live` trả 200 **không** đáp ứng 
 | D03 | JSONL làm bản ghi chuẩn; Parquet cho phân tích; SQLite cho cache/ledger | Dễ kiểm tra và tái lập, không cần DB server trong v1 |
 | D04 | OCR CPU hoặc môi trường riêng; GPU dành cho student | Tránh tranh VRAM và xung đột Paddle/PyTorch |
 | D05 | `Qwen/Qwen3-VL-2B-Instruct` là ứng viên student đầu tiên | Cỡ nhỏ; phải qua kiểm tra license, revision và train smoke trên 12 GB |
-| D06 | Teacher là adapter thay thế được; benchmark/fallback tạm khóa theo ADR-025 | Label teacher đi nhánh local có điều kiện; quyền train và serving xét riêng |
-| D07 | Local là mặc định; external bị tắt; ngân sách API khởi tạo bằng 0 | Không phát sinh truyền dữ liệu/chi phí khi chỉ cài scaffold |
+| D06 | Teacher là adapter thay thế được; benchmark lịch sử theo ADR-025; fallback là VLM local theo ADR-P5-004 | Label teacher local (ADR-P4-003); provider external cần ADR mới |
+| D07 | Local là mặc định và duy nhất trong v1; không có provider external; ngân sách API = 0 | Key OpenAI hết hạn 30/11/2026 và owner chọn phương án miễn phí (ADR-P5-004) |
 | D08 | Official test chỉ đánh giá sau khi chốt toàn bộ cấu hình | Tránh dùng test làm tín hiệu thiết kế ở các phase sớm |
 | D09 | Evidence OCR và tính đúng ngữ nghĩa là hai thuộc tính khác nhau | Chuỗi xuất hiện trong ảnh vẫn có thể là nhầm trường |
 | D10 | Lưu câu trả lời nguyên văn và giá trị chuẩn hóa riêng | Không đánh tráo benchmark bằng chuẩn hóa số quá mạnh |
-| D11 | Một tiến trình nạp student, concurrency GPU = 1 ở v1 | Tránh mỗi worker nạp thêm một bản model và gây OOM |
+| D11 | Một tiến trình nạp student (và fallback local khi cascade), concurrency GPU = 1 ở v1 | Tránh mỗi worker nạp thêm một bản model và gây OOM; student+fallback phải đo ≤11 GiB hoặc nạp luân phiên |
 | D12 | Version và hash mọi đầu vào tạo kết quả | Truy vết được dữ liệu → nhãn → adapter → prediction → báo cáo |
 
 ## 4. Cơ sở nghiên cứu và những điều chưa được chứng minh
@@ -84,12 +84,12 @@ Khảo sát có chọn lọc 12 công trình đã ghi tại [LITERATURE](docs/LI
 
 | RQ | Câu hỏi cần trả lời | Phép so sánh chính | Điều kiện diễn giải |
 |---|---|---|---|
-| RQ1 | API và VLM nhỏ làm tốt đến đâu trên biên lai tiếng Việt? | A1/A2/A3/A5/L1; R0 là tham chiếu lịch sử | Cùng split và evaluator; ghi khác biệt protocol so với bài gốc |
+| RQ1 | API và VLM nhỏ làm tốt đến đâu trên biên lai tiếng Việt? | A1/A2/A3/A5 (chỉ dev Phase 2) /L1; R0 là tham chiếu lịch sử | Cùng split và evaluator; API không có số test vì không còn API (ADR-P5-004) |
 | RQ2 | Kiểm chứng nhãn có giúp student, với lượng gold cố định? | L2-k10, P1, P2; cả cùng pool và cùng số mẫu | Kiểm soát training budget, retention và bias do lọc |
 | RQ3 | Verifier/snap thay đổi EM, lỗi số và coverage thế nào? | P2, P3-check, P3-snap | Đếm cả sửa đúng lẫn phá đáp án vốn đúng |
-| RQ4 | Cascade đổi độ chính xác lấy chi phí/độ trễ thế nào? | P4 và teacher-all cùng cấu hình | Báo cáo request/image exposure, latency và abstention |
+| RQ4 | Cascade đổi độ chính xác lấy chi phí/độ trễ thế nào? | P4 và teacher-all cùng fallback local | Chi phí là GPU-giây/latency, exposure ngoài = 0; không so USD API |
 
-**Giả thuyết có thể bị bác bỏ:** H1 API vượt tham chiếu cũ; H2 lọc cải thiện EM; H3 verifier cải thiện độ tin cậy ở coverage chấp nhận được; H4 cascade tiến gần teacher với ít lượt API hơn. Không đặt tiêu chí hoàn thành nghiên cứu là “H1–H4 phải đúng”.
+**Giả thuyết có thể bị bác bỏ:** H1 API vượt tham chiếu cũ; H2 lọc cải thiện EM; H3 verifier cải thiện độ tin cậy ở coverage chấp nhận được; H4 cascade tiến gần teacher-all với ít lượt gọi fallback hơn. Không đặt tiêu chí hoàn thành nghiên cứu là “H1–H4 phải đúng”.
 
 Không gọi MATCHED_OCR là cận trên tuyệt đối của VLM: đó là **oracle khả dụng trong không gian span OCR đã định nghĩa**, có dùng gold khi tính, không phải một hệ thống triển khai.
 
@@ -117,7 +117,7 @@ flowchart TB
         Student --> Verify
         Verify --> Route[Router]
         Route -->|chấp nhận| Result[Answer hoặc JSON với evidence]
-        Route -->|được phép gửi ngoài| Remote[Teacher API]
+        Route -->|cần fallback| Remote[Fallback teacher local]
         Remote --> Check[Kiểm tra đầu ra teacher]
         Check --> Result
         Route -->|không đủ bằng chứng| Abstain[Abstained với reason]
@@ -521,7 +521,7 @@ Processor không truncate; mask toàn prefix/image/user/padding, chỉ supervise
 | P2 | Gold G10 + F1 | Phương pháp chính, 3 seed |
 | P3-check | P2 + kiểm tra và abstain, chưa snap | Bắt buộc để tách tác dụng từ chối |
 | P3-snap | P3-check + text snap bảo thủ | Bắt buộc cho RQ3 |
-| P4 | P3-snap + teacher fallback có kiểm chứng | Bắt buộc cho full deliverable RQ4 |
+| P4 | P3-snap + fallback teacher local có kiểm chứng (ADR-P5-004) | Bắt buộc cho full deliverable RQ4 |
 | E-* | F2/F3, k khác, QA tự sinh, correction, model lớn hơn | Mở rộng sau core |
 
 ### 13.1 So sánh P1/P2 đúng cách
@@ -572,10 +572,10 @@ Primary confirmatory metric cho P2/P1 và targets trong dự án là **`strict_n
 | Selective accuracy | `số answered đúng / số answered`; coverage=0 thì undefined |
 | End-to-end EM | `số trả lời đúng / toàn bộ QA`; abstain/error tính không đúng với câu hỏi answerable |
 | Numeric corruption | Số đáp án numeric vốn đúng bị snap/verifier làm sai; mục tiêu 0 |
-| Cascade fallback rate | QA thực gửi API / QA; báo cả attempts và unique requests |
+| Cascade fallback rate | QA thực gọi fallback / QA; báo cả attempts và unique requests |
 | External image exposure | Ảnh unique gửi ngoài / ảnh unique xử lý; không lấy 1−QA fallback để nói quyền riêng tư |
 | KIE | EM từng field, field presence precision/recall, all-fields exact, schema valid rate, normalized accuracy riêng |
-| Hệ thống | p50/p95, throughput, error/timeout/OOM, peak GPU allocated/reserved, CPU/RAM, cost |
+| Hệ thống | p50/p95, throughput, error/timeout/OOM, peak GPU allocated/reserved, CPU/RAM, GPU-giây |
 
 ANLS dùng Levenshtein trên chuỗi theo normalization của từng bộ metric; không dùng fuzzy score của filter thay ANLS. Test `distance == 0.5` để không sai boundary. Với gold nhiều đáp án, giữ đúng quy tắc aggregation của nguồn; phân biệt alternatives với nhiều answer parts cùng bắt buộc.
 
@@ -596,7 +596,7 @@ Các số dưới là **mục tiêu thiết kế**, không là kết quả hoặ
 |---|---|
 | Hiệu quả distillation | P2 mean EM cao hơn P1-size; mức chênh và CI quyết định mức chắc chắn của kết luận |
 | Gần teacher | Cascade giảm không quá 2 điểm phần trăm EM so teacher-all cùng protocol |
-| Tiết kiệm API | Cost online/1.000 QA ≤ 40% teacher-all, tính cả failed attempts/retries |
+| Tiết kiệm compute | GPU-giây fallback/1.000 QA ≤ 40% teacher-all, tính cả lượt lỗi (ADR-P5-004 thay USD API) |
 | Coverage local | Mục tiêu ≥ 70% QA được trả local với selective accuracy được báo đầy đủ |
 | Tính đúng số khi snap | Không có numeric digit correction; mọi ca nghi ngờ chuyển abstain/fallback |
 | Bộ nhớ | Không OOM ở workload công bố; mục tiêu peak reserved ≤ 11 GiB để chừa headroom |
@@ -630,8 +630,8 @@ flowchart TD
     Recheck -->|pass| Answer
     Recheck -->|fail| Gate[Fallback gate]
     Check -->|fail hoặc ambiguous| Gate
-    Gate -->|không được phép hoặc hết budget| Abstain[Abstained - reason]
-    Gate -->|được phép| API[Teacher tối đa một lượt fallback]
+    Gate -->|fallback chưa sẵn sàng hoặc hết deadline| Abstain[Abstained - reason]
+    Gate -->|sẵn sàng| API[Fallback local tối đa một lượt]
     API --> TCheck[Validate và verify teacher]
     TCheck -->|pass| Answer
     TCheck -->|fail hoặc timeout| Abstain
@@ -651,13 +651,104 @@ V1 dùng rule score minh bạch từ schema validity, exact/fuzzy support, numer
 
 Ngưỡng chọn trên `dev_calibrate` sau khi khóa model và filter. Grid search routing để vẽ Pareto accuracy–coverage–cost; chọn operating point bằng targets đã đăng ký. Nếu train logistic calibrator, dùng out-of-fold predictions trong dev, lưu model/calibration hash, đánh giá reliability/Brier/ECE nếu báo probability.
 
-Local mode không gọi mạng. OpenAI mode cũng cần external gate. Cascade gọi API chỉ khi:
+Không mode nào gọi mạng trong v1. Cascade gọi fallback local chỉ khi fallback profile đã freeze, runtime đã nạp, còn deadline và circuit đóng (ADR-P5-004). External gate dưới đây được giữ trong code (`verify.runtime`) cho provider tương lai, mặc định tắt và chỉ test bằng mock:
 
 `server_external_enabled AND request.allow_external AND document.may_external_process AND available_budget AND provider_healthy`.
 
 Một checkbox consent không thay được quyền xử lý dataset. Circuit breaker provider lỗi liên tiếp, timeout tổng cho request và tối đa một tầng fallback; transport retry có giới hạn riêng. Teacher output vẫn phải kiểm tra. Nếu OCR hỏng và không có cơ chế evidence khác đã được kiểm chứng, trả abstained trong chế độ strict, giữ dự đoán không kiểm chứng chỉ trong log nghiên cứu được phép.
 
 Không có route âm thầm từ local sang cloud khi OOM. User thấy source thực tế, trạng thái evidence và lý do abstain; không cần thấy chi tiết chain-of-thought hoặc nội bộ training.
+
+### 15.4 Tích hợp Phase 5 trên PC — ADR-P5-002 (26/11/2026)
+
+Phase 5 đang triển khai trên main G4, tiếp nhận riêng commit tooling `c2540fd` từ
+remote; không nhập đè lịch sử Phase 0–4. (Mốc 26/11: G5 chưa đạt; G5 đạt 30/11, §15.9 và §22.) Lượt đầu chỉ tích hợp/tooling,
+export artifacts có sẵn; chưa gọi GPU/provider hoặc mở calibration gold.
+
+Chốt cohort dev_select kế thừa Phase 3: 100 components/666 QA, checksum protocol
+`db3134d89de01d833080efb7b0dccd6ed99ce3521dcddbecd5187bc20975016a`.
+Không ghép 666 predictions vào toàn 3.021 QA để báo missing như kết quả model.
+P3/P4 dùng P2 seed42, checkpoint đã chọn bởi Phase 4 (step191), đại diện cố định
+trước P5 metrics; không chọn seed tốt nhất. Ba seed/core12 runs vẫn giữ cho final suite.
+Verifier tối đa3 dòng (default và cap), không đổi frozen F1 hoặc training.
+
+`verify.pc export` kiểm G4/result manifests/checkpoint/plan/raw prediction hashes,
+xuất binding và observations có latency lịch sử, không claim inference mới.
+`verify.pc infer` là runner GPU local riêng, tái dùng runtime/collator Phase3 bất biến,
+không nới gold-only loader. Dev_calibrate dùng toàn190 ảnh/1.303 QA, chỉ sau verifier
+freeze đúng cohort/binding/source và selection hash. Không dùng calibration chọn lại
+model/filter/verifier. Teacher-all cần backend và quyền/budget riêng, chưa triển khai
+(từ 30/11 thay bằng fallback local, §15.6).
+
+Human OOD cần nguồn mới có quyền và người gán/kiểm; AI seed Phase1 không là final OOD.
+Final suite ở đây chỉ preregistration, không mở test gold. API/KIE/deploy ở Phase6.
+Các defaults remote và handoff laptop là lịch sử, nhường protocol PC hiện hành.
+Hash artifact vẫn byte-exact; audit source lịch sử cho phép riêng khác CRLF/LF của
+UTF-8, ghi ngoại lệ rõ. Không sửa checksum/manifest G4 để nhận source Phase5 đã được
+kiểm trước đó. Checks mới và snapshot/source hashes riêng cho Phase5.
+
+### 15.5 Verifier v2 và review lỗi trước freeze — ADR-P5-003 (26/11/2026)
+
+Verifier v1 (field gate strict, biên số theo token lân cận) chạy đúng đăng ký trên dev_select và
+chỉ answered 8/666; được giữ làm bằng chứng, không freeze. Verifier v2 phát triển từ phân tích lỗi
+dev_select: biên số chỉ chặn neighbour có thể nối cùng số (nhóm nghìn, thập phân, dấu, %); field
+unknown được nhận với rule score thấp hơn, field fail vẫn abstain, numeric không bao giờ fuzzy sửa.
+Rule score nhân OCR engine score chỉ để xếp thứ tự routing, không là xác suất.
+
+Candidate grid và rule chọn khóa ở `configs/verifier/selection_v2.json` trước metric v2; lệnh
+`select-verifier` replay rule. Freeze v2 cần human error review blind trên candidate đã chọn
+(`review-packet` → người xem ảnh → `review-summary`), replay selection và review trong
+`freeze-verifier`. Reviewer có thể chặn freeze; không đổi sang candidate khác sau khi xem review.
+Số dev_select của v2 là in-sample; operating point routing chọn trên dev_calibrate sau freeze.
+
+### 15.6 Fallback teacher local miễn phí — ADR-P5-004 (30/11/2026)
+
+Key OpenAI hết hạn (401 `expired_secret_key`) và chủ dự án chọn phương án miễn phí, nên role
+fallback A3 của ADR-025 không còn dùng cho Phase 5–6. Fallback là VLM open-weight chạy local, cùng
+loader NF4 và stack ML đã khóa, chọn trên dev_select theo `configs/verifier/fallback_selection_v1.json`
+đăng ký trước metric (Qwen3-VL-8B image / image+OCR, Qwen3-VL-4B image+OCR). Gate bắt buộc strict EM
+vượt P2; không đạt thì không freeze fallback và báo RQ4 không được hỗ trợ, không hạ gate.
+Cascade local không gửi ảnh ra ngoài; RQ4 báo chi phí bằng GPU-giây và latency, không so USD API.
+External gate §15.3 vẫn giữ cho provider tương lai và vẫn được test bằng mock. Fallback mới đổi
+binding nên verifier v2 phải dựng lại bundle/selection/review packet trước human review và freeze.
+Kết quả 30/11: rule chọn **Qwen3-VL-8B image+OCR** (strict EM 61,71% dev_select so P2 42,94%,
+in-sample), freeze tại `artifacts/phase5/fallback_freeze_v1`; `verify.pc` bind profile này.
+
+### 15.7 Calibration dev_calibrate và routing freeze — ADR-P5-005 (30/11/2026)
+
+Verifier v2 `open-tau-010` được owner freeze sau review blind 97 QA. Calibration chạy trên toàn
+dev_calibrate (190 ảnh/1.303 QA) bằng module `verify.calibration`: OCR cùng cấu hình/preprocessing
+dev, teacher-all bằng fallback local đã freeze (không đọc gold, kiểm implementation/prompt hash),
+student qua `verify.pc infer`, rồi `verify`/`routing-grid` hiện có. Lưới ngưỡng, eligibility
+(mọi QA vì fallback local), chi phí `fallback_gpu_ms`, targets và luật chọn đăng ký trước metric
+tại `configs/verifier/routing_grid_v1.json`, thiết kế chỉ từ phân phối rule score dev_select.
+Luật: trong điểm không bị dominated, chọn `fallback_gpu_ms` thấp nhất có strict EM ≥ teacher thô −
+0,02; không điểm nào đạt thì chọn EM cao nhất. `routing-select` replay grid và cần owner ký.
+
+Kết quả: không điểm nào đạt target; luật chọn 1.0 (mọi QA qua fallback + P3-check: EM 35,61%,
+coverage 52,42%, selective EM 67,94%; teacher thô EM 61,63%). Owner duyệt freeze kèm hạn chế tại
+`artifacts/phase5/routing_freeze_v1`. Đổi luồng (ví dụ bỏ P3-check cho fallback) sau khi xem
+dev_calibrate là in-sample, cần đăng ký và version mới; test/OOD không được dùng để chọn lại.
+
+### 15.8 OOD reference cho final suite — ADR-P5-006 (30/11/2026)
+
+Chủ dự án không có ảnh thật; bộ hóa đơn tiếng Việt công khai đều trùng nguồn MC-OCR với ReceiptVQA.
+Vì vậy final OOD là **reference OOD** hai lát đăng ký trước ở `configs/ood/reference_ood_v1.json`:
+hóa đơn tiếng Việt tổng hợp (đáp án/khung lấy từ renderer) và ảnh thật công khai CC BY 4.0
+(CORD, SROIE; câu hỏi tiếng Việt từ annotation dataset). Người kiểm ≥20% mỗi lát, tự đọc trước khi
+thấy tham chiếu; lát đạt khi lỗi ≤3%, mẫu gắn cờ bị loại. Hai lát báo cáo riêng, không dùng để
+chọn/chỉnh. Yêu cầu human OOD của §7.5 vẫn là mục tiêu khi có nguồn hợp lệ; kết quả trên reference
+OOD phải ghi rõ không phải hóa đơn tiếng Việt thật do người gán.
+
+### 15.9 Spot-check OOD bằng AI và reference OOD v2 — ADR-P5-007 (30/11/2026)
+
+Theo chỉ dẫn chủ dự án, spot-check reference OOD do assistant thực hiện theo quy trình đăng ký trước
+`configs/ood/ai_spot_check_v1.json` (đọc blind trước, hash bài đọc trước khi hiện tham chiếu, phân xử
+trên pixel). Bài chấm mang `reviewer_type=ai` và không bao giờ báo như human review;
+`human_review_requirement_met=false`, G5 dùng `spot_check_requirement_met`. Owner duyệt gửi ảnh
+CORD/SROIE trong gói kiểm tới nhà cung cấp model của assistant chỉ cho việc kiểm này. Lát B v1 bị loại
+(7,94% > 3%) do luật dựng tham chiếu; bản `configs/ood/reference_ood_v2.json` chỉ sửa luật lát B, giữ
+lát A, và cần mẫu kiểm 20% mới. Human OOD §7.5 vẫn là mục tiêu trước công bố xác nhận/release.
 
 ## 16. Track B — JSON extraction có căn cứ
 
@@ -705,8 +796,8 @@ Tạo KIE gold trên tập ảnh có quyền, group-disjoint với training và 
 |---|---|---|
 | `GET /health/live` | Process liveness, version | Đã có, 200 |
 | `GET /health/ready` | Readiness theo model/OCR/config | Đã có, 503 vì chưa có model |
-| `POST /v1/vqa` | Multipart `image`, `question`, `mode`, `allow_external` → Prediction | Validate input; 501 chưa cài inference |
-| `POST /v1/extract` | Multipart image + mode/policy → extraction | Validate input; 501 chưa cài extraction |
+| `POST /v1/vqa` | Multipart `image`, `question`, `mode` (`local` = chỉ student, `cascade` = student + fallback local) → Prediction | Validate input; 501 chưa cài inference |
+| `POST /v1/extract` | Multipart image + `mode` → extraction | Validate input; 501 chưa cài extraction |
 | `GET /metrics` | Runtime counters/histograms, giới hạn nội bộ | Phase 6, chưa có |
 
 Namespace `/v1` là chuẩn thay cho `/vqa`/`/extract` không version của bản phác thảo. OpenAPI generated từ code, không viết một API contract khác không kiểm tra tương thích.
@@ -719,19 +810,21 @@ HTTP: 400 malformed request, 413 quá lớn, 415 loại ảnh không hỗ trợ,
 
 ### 17.2 Quản lý tài nguyên
 
-Một Uvicorn worker nạp model; semaphore GPU = 1, hàng chờ tối đa mục tiêu 4, request vượt tải trả 429 thay vì xếp hàng vô hạn. Chốt timeout sau pilot; cấu hình mục tiêu end-to-end 45s, provider timeout nằm trong deadline còn lại. Không giữ GPU semaphore trong thời gian đợi API nếu GPU đã xong.
+Một Uvicorn worker nạp student và fallback local (cùng GPU nếu đo được vừa ≤11 GiB, nếu không thì nạp luân phiên có ghi latency); semaphore GPU = 1, hàng chờ tối đa mục tiêu 4, request vượt tải trả 429 thay vì xếp hàng vô hạn. Chốt timeout sau pilot; cấu hình mục tiêu end-to-end 45s, fallback nằm trong deadline còn lại.
 
 OCR cache dùng hash ảnh; online cache phải scope theo session/quyền người dùng để không lộ dữ liệu qua cache lookup. Mặc định không lưu ảnh upload bền vững, temporary artifacts xóa khi request kết thúc kể cả exception; research runs có chính sách lưu riêng được công bố.
 
 ### 17.3 Demo
 
-Người dùng upload ảnh → chọn hỏi đáp/trích xuất → thấy kết quả và vùng evidence → thấy thông báo thiếu bằng chứng khi cần. Local là lựa chọn đầu. Muốn dùng cloud thì có lựa chọn rõ trên request và thông tin ảnh sẽ được gửi đi. Evidence overlay dùng đúng transformed coordinate space.
+Người dùng upload ảnh → chọn hỏi đáp/trích xuất → thấy kết quả và vùng evidence → thấy thông báo thiếu bằng chứng khi cần. Local là lựa chọn mặc định; `cascade` dùng fallback local trên cùng máy, không gửi ảnh đi. Demo không có chế độ cloud trong v1. Evidence overlay dùng đúng transformed coordinate space.
 
 Demo hiển thị trạng thái model chưa nạp nếu `/health/ready` chưa pass; không dựng một hóa đơn mẫu với “kết quả chính xác” giả. Gradio không mở public share link tự động. Log UI không chứa API key, OCR đầy đủ hoặc ảnh.
 
 ## 18. Ngân sách, năng lực tính toán và đo hiệu năng
 
 ### 18.1 Không chốt ngân sách bằng số request đoán
+
+> **Từ ADR-P5-004 (30/11/2026):** không còn ngân sách API; mục này giữ quy tắc đã dùng ở Phase 2 và áp dụng lại chỉ khi một ADR mới bật provider external. Chi phí Phase 5–7 là GPU-giờ local theo §18.2.
 
 Tổng request phụ thuộc số ảnh, QA/ảnh, số prompt, số model, số seed, retry và self-consistency. Các ước tính 15.000–22.000 lượt của bản ý tưởng chỉ là sơ bộ; không dùng chúng như hạn mức đã duyệt.
 
@@ -831,7 +924,7 @@ flowchart LR
     API --> GPU[Student GPU runtime]
     API --> OCR[OCR CPU runtime]
     API --> Store[Private volume - cache và ledger]
-    API -->|policy cho phép| Cloud[Provider API]
+    API --> Fallback[Fallback teacher local GPU]
     API --> Metrics[Metrics và log đã loại PII]
 ```
 
@@ -841,7 +934,7 @@ Root Dockerfile/Compose hiện có chỉ là **CPU foundation**. `docker compose
 
 ### 20.3 Bundle phát hành nguyên tử
 
-Một release gồm code image digest, base model revision, adapter hash, processor/tokenizer/chat template, quantization config, OCR config/weights, filter/verifier/router versions, normalization/eval schema versions và source manifests. Bundle có `release.json`, checksum và release notes.
+Một release gồm code image digest, base model revision, adapter hash, processor/tokenizer/chat template, quantization config, fallback model revision/profile, OCR config/weights, filter/verifier/router versions, normalization/eval schema versions và source manifests. Bundle có `release.json`, checksum và release notes.
 
 Không rollback riêng adapter mà giữ processor/router mới. Với single GPU 12 GB, không mặc định blue-green nạp hai model đồng thời. Dùng maintenance window ngắn: drain → dừng → mount bundle mới → load/warmup → smoke → chuyển nhận traffic. Nếu fail, khôi phục toàn bộ bundle trước.
 
@@ -864,7 +957,7 @@ Public repository/model/demo là ba quyết định phát hành riêng. License 
 
 Log JSON: request/run ID, release ID, mode, duration từng stage, image dimensions (không ảnh), cache hit/miss, route/reason, token usage/cost và lỗi đã redact. Không log raw question/OCR/answer/PII mặc định; nghiên cứu cần content thì lưu ở artifact có quyền, không stdout public.
 
-Metrics: request/error/timeout rate, queue depth, OCR latency, inference latency, fallback/abstain/ambiguous rates, provider circuit state, API spend, GPU memory, disk usage. Không dùng document ID/request ID làm label Prometheus có cardinality vô hạn.
+Metrics: request/error/timeout rate, queue depth, OCR latency, inference latency, fallback/abstain/ambiguous rates, fallback circuit state, fallback GPU-giây, GPU memory, disk usage. Không dùng document ID/request ID làm label Prometheus có cardinality vô hạn.
 
 Cảnh báo ban đầu: OOM bất kỳ; readiness fail liên tục >60s; provider error >20% trên ít nhất 20 attempts/5 phút; disk còn <15%; budget còn <10%; p95 vượt target trong cửa sổ đủ mẫu. Demo ít traffic phải có sample-count guard để không tạo cảnh báo giả. Chỉ đặt dashboard/alert sau khi metrics thực sự có dữ liệu.
 
@@ -959,15 +1052,19 @@ Theo chỉ dẫn mới của chủ dự án, phần OCR reference/OOD khởi đ�
 
 **G4:** kết luận được H2 ở mức bằng chứng phù hợp, bao gồm kết quả âm; có đối chứng số mẫu và compute; biết nhóm nào bị filter bỏ; không sửa nhãn dưới tên F1. Không cần đợi H2 “thắng” mới tiếp tục.
 
+**Đã đạt ngày 05/11/2026:** G4 10/10 local; P2−P1-size +2,40pp [0,72; 4,17] trên dev, P2 thấp hơn L2 2,65pp. [Báo cáo](docs/PHASE4_RESULTS.md), [G4 report](artifacts/phase4/g4_report_reviewed_v2.json).
+
 ### Phase 5 — Verifier và cascade
 
-**Phụ thuộc:** G4 student bundle; G2 teacher fallback.
+**Phụ thuộc:** G4 student bundle; fallback local chọn trên dev_select theo ADR-P5-004 (thay G2 teacher fallback).
 
-**Công việc:** P3-check/P3-snap, numeric guard, semantic field checks; routing calibration trên dev_calibrate; P4 cost/coverage curve; hoàn tất OOD gold; khóa toàn bộ confirmatory configurations.
+**Công việc:** P3-check/P3-snap, numeric guard, semantic field checks; chọn/freeze fallback local; routing calibration trên dev_calibrate; P4 GPU-giây/coverage curve; hoàn tất OOD (reference OOD theo ADR-P5-006/007 khi không có human gold); khóa toàn bộ confirmatory configurations.
 
 **Bàn giao:** verifier/routing policy, calibration report, failure tests, preregistered final suite manifest.
 
 **G5:** không sửa digit bằng fuzzy; external gates được kiểm thử; teacher cũng được verify; cùng operating point dùng cho test; chưa tune trên OOD/test.
+
+**Đạt local ngày 30/11/2026:** audit `phase5_g5_audit_v1` 5/5: 0 digit edit (17+22 snap), JUnit 53/53, teacher-all được verify (683/1.299 answered), một operating point (ngưỡng 1.0) preregister cho 950 ảnh test với `execution_enabled=false`, OOD reference v2 2.014 QA/446 tài liệu đăng ký trước, spot-check AI 404 mẫu (lát A 0,85%, lát B 1,18% ≤ 3%). Hạn chế: routing không đạt target (ADR-P5-005); OOD spot-check do AI, không phải human review (ADR-P5-007); final suite chưa chạy. [Kết quả Phase 5](docs/PHASE5_RESULTS.md) · [STATUS](docs/STATUS.md).
 
 ### Phase 6 — Sản phẩm, đánh giá cuối và deployment
 
@@ -1077,7 +1174,7 @@ Xuất schema: `python scripts/export_schemas.py`. Demo status tùy chọn: cài
 
 ### 24.2 Teacher CLI đã triển khai và CLI đích
 
-Phase2 đã có `vidoclens teacher plan / estimate / run / evaluate / reconcile / batch-prepare / batch-submit / batch-reconcile`; `run`, `batch-prepare`, `batch-submit` có `--dry-run`. [Runbook](docs/PHASE2_WORKFLOW.md) ghi các đối số thật, approval record và lỗi runtime. Estimate/dry-run không gọi API hoặc đọc key; live cần grant đúng request, budget và credential.
+Phase2 đã có `vidoclens teacher plan / estimate / run / evaluate / reconcile / batch-prepare / batch-submit / batch-reconcile`; `run`, `batch-prepare`, `batch-submit` có `--dry-run`. [Runbook](docs/PHASE2_WORKFLOW.md) ghi các đối số thật, approval record và lỗi runtime. Estimate/dry-run không gọi API hoặc đọc key; live cần grant đúng request, budget và credential. **Lịch sử từ 30/11/2026:** key đã hết hạn và bị xóa khỏi `.env`; CLI giữ để replay cache và tái lập Phase 2, không dùng cho live run (ADR-P5-004). Fallback local dùng `python -m vidoclens.verify.fallback` ([workflow](docs/PHASE5_PC_WORKFLOW.md)).
 
 Phase3 triển khai bằng các module `python -m vidoclens.student.data / preflight / train / predict / verify_resume / campaign` và `python -m vidoclens.eval.student / continuation / phase3`; dấu `/` ở đây liệt kê module, không phải cú pháp shell. [Runbook Phase 3](docs/PHASE3_WORKFLOW.md) ghi từng lệnh đầy đủ. Config nằm trong frozen plan; output directory là run ID và phải mới. Checkpoint xuất adapter/processor/state bằng `save_checkpoint`, chưa là release/serving bundle. CLI nhóm `vidoclens student` bên dưới vẫn là spec, không phải điều kiện thay cho bằng chứng G3.
 
@@ -1106,7 +1203,8 @@ Mọi command đích nhận config path, run ID và output root; mặc định k
 | OCR kém khiến filter loại nhãn đúng | Chủ dự án, G1/G4 | Đo oracle recall, audit false reject, giảm coverage claim, thử OCR candidate |
 | Filter giữ nhầm trường/confirmation bias | Chủ dự án, G4/G5 | Semantic checks, A2/A3 ablation, human audit; không gọi OCR agreement là truth |
 | P2 không hơn P1 | Chủ dự án, G4 | Báo kết quả âm, CI, retention/difficulty; không thử test nhiều lần đến khi thắng |
-| Quyền/giá/model thay đổi ở campaign mới | Chủ dự án, trước external run mới | Phase 2 đã có grant riêng và role freeze; template clone vẫn deny/cap0, kiểm scope/price trước run |
+| Quyền/giá/model thay đổi ở campaign mới | Chủ dự án, trước external run mới | Đã xảy ra 30/11/2026: key OpenAI hết hạn; chuyển fallback local (ADR-P5-004). External mới cần ADR, grant và price check |
+| Fallback local không vượt student | Chủ dự án, P5-004a | Gate đăng ký trước; không đạt thì báo RQ4 không được hỗ trợ, không hạ gate |
 | Pretraining contamination không biết hết | Chủ dự án, mọi bảng benchmark | Nhóm known/unknown overlap, OOD mới; không hứa test hoàn toàn unseen |
 | Trễ lịch học/thi | Chủ dự án, review hằng tuần | Cắt extensions, dùng 2 tuần buffer, giữ trạng thái incomplete trung thực |
 | Host/domain triển khai chưa chọn | Chủ dự án, trước Phase 6 | Local private demo trước; public deploy chỉ khi có host và release gates |

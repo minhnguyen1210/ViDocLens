@@ -195,8 +195,9 @@ class Prediction(Contract):
         ),
     )
     evidence: Evidence = Field(default_factory=Evidence)
-    backend: Literal["local", "openai", "cascade"]
-    external_used: bool = False
+    # ADR-P5-004: v1 has no external provider; cascade means student + local fallback teacher.
+    backend: Literal["local", "cascade"]
+    external_used: Literal[False] = False
     calibrated_confidence: float | None = Field(default=None, ge=0, le=1)
     reason: str | None = None
     provenance: Provenance

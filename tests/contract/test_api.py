@@ -50,21 +50,30 @@ def test_oversize_file_rejected(client):
     assert response.status_code == 413
 
 
-@pytest.mark.parametrize("mode", ["openai", "cascade"])
-def test_external_mode_requires_request_consent(client, png_bytes, mode):
+def test_openai_mode_no_longer_exists(client, png_bytes):
     response = client.post(
         "/v1/vqa",
-        data={"question": "Tổng tiền?", "mode": mode},
+        data={"question": "Tổng tiền?", "mode": "openai"},
         files={"image": ("receipt.png", png_bytes, "image/png")},
     )
-    assert response.status_code == 403
-    assert response.json()["detail"]["code"] == "external_processing_not_allowed"
+    assert response.status_code == 422
 
 
-def test_request_consent_cannot_override_server_policy(client, png_bytes):
+def test_cascade_is_local_and_needs_no_external_consent(client, png_bytes):
     response = client.post(
-        "/v1/extract",
-        data={"mode": "openai", "allow_external": "true"},
+        "/v1/vqa",
+        data={"question": "Tổng tiền?", "mode": "cascade"},
+        files={"image": ("receipt.png", png_bytes, "image/png")},
+    )
+    assert response.status_code == 501
+    assert response.json()["detail"]["code"] == "inference_not_implemented"
+
+
+@pytest.mark.parametrize("path", ["/v1/vqa", "/v1/extract"])
+def test_external_consent_is_refused_without_provider(client, png_bytes, path):
+    response = client.post(
+        path,
+        data={"question": "Tổng tiền?", "mode": "cascade", "allow_external": "true"},
         files={"image": ("receipt.png", png_bytes, "image/png")},
     )
     assert response.status_code == 403

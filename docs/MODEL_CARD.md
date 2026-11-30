@@ -42,6 +42,16 @@ Ba seed train191 updates/3.053 unique QA mỗi seed, training peak reserved3,300
 
 Feasibility hiện đo trên dữ liệu thật có max train sequence462 và target105 token; context ceiling2048 là giới hạn cấu hình, chưa là kiểm thử VRAM worst-case ở mọi chuỗi2048.
 
+## Thành phần Phase 4–5 (pipeline đã khóa, chưa phát hành)
+
+Phase 4 thêm student P1/P2 cùng ngân sách; Phase 5 dùng **P2 seed42 step191** làm student đại diện
+(định trước, không chọn seed tốt nhất), verifier v2 `open-tau-010`, fallback teacher local
+Qwen3-VL-8B-Instruct `0c351dd` image+OCR NF4 (peak ~6,4–7,3 GiB) và routing `min_local_score=1.0`.
+Trên dev_calibrate, cascade đã khóa (= fallback + verifier) đạt strict EM 35,61%, coverage 52,42%,
+selective EM 67,94%; student local không cải thiện EM nên target routing không đạt. Đây là số dev dùng
+để chọn, không phải test/OOD. Chi tiết: [Phase 5 results](PHASE5_RESULTS.md), [Phase 4 results](PHASE4_RESULTS.md).
+Weights 8B có license Apache-2.0 theo model card; chưa kiểm tra quyền phát hành bundle.
+
 ## Intended use và giới hạn
 
 Nghiên cứu hỏi đáp ảnh biên lai tiếng Việt, input một ảnh/một câu hỏi. Chưa xác nhận trích xuất KIE, tài liệu nhiều trang, OOD đầy đủ, hệ thống từ chối hoặc xác minh numeric. Ảnh bị resize theo pixel budget; chữ nhỏ, mờ hoặc nhiều trường gần nhau có thể gây lỗi. Không có OCR/verifier sửa output. Cap128 có thể cắt đáp án dài; report phải giữ số lượt chạm cap và toàn bộ denominator.

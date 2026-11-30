@@ -44,6 +44,14 @@ def test_unanswered_prediction_cannot_leak_answer(provenance, status, answer_fie
         )
 
 
+@pytest.mark.parametrize("change", [{"backend": "openai"}, {"external_used": True}])
+def test_prediction_has_no_external_provider_in_v1(provenance, change):
+    base = {"status": "abstained", "reason": "missing_evidence", "provenance": provenance}
+    with pytest.raises(ValidationError):
+        Prediction(**({"backend": "local"} | base | change))
+    assert Prediction(backend="cascade", **base).external_used is False
+
+
 def test_unlabeled_record_cannot_carry_hidden_gold():
     with pytest.raises(ValidationError, match="unlabeled records"):
         QARecord(

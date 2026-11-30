@@ -152,3 +152,191 @@ Thay thế ADR nào:
 ```
 
 Những thay đổi bắt buộc có ADR: đổi bài toán chính, nguồn gold, split, preprocessing metric, teacher/student, policy dữ liệu ra ngoài, tiêu chí nhận release hoặc cắt một đầu ra cam kết.
+
+## ADR-P5-007 — Spot-check OOD bằng AI theo chỉ dẫn owner; reference OOD v2 (30/11/2026)
+
+- **Trạng thái:** chấp nhận theo chỉ dẫn chủ dự án ngày 30/11/2026 ("tự chấm spotcheck OOD cho tôi,
+  tự lưu file"); owner duyệt gửi ảnh CORD/SROIE trong gói kiểm tới Anthropic (model của assistant)
+  chỉ cho việc kiểm này, và chọn "v2: sửa lát B" sau khi lát B v1 bị loại.
+- **Bối cảnh:** ADR-P5-006 yêu cầu người kiểm ≥20%/lát. Owner không tự chấm. Assistant không được
+  ký thay xác nhận "người đã tự xem ảnh", nên bài chấm ghi `reviewer_type=ai`, không đứng tên owner.
+- **Quyết định:** contract `OODSpotCheckSubmission` nhận `reviewer_type="ai"` khi kèm
+  `ai_protocol_sha256` (quy trình đăng ký trước tại `configs/ood/ai_spot_check_v1.json`) và
+  `blind_readings_sha256` (bài đọc blind đã đóng băng); `curate` kiểm hash bài đọc, báo
+  `spot_check_requirement_met` riêng và giữ `human_review_requirement_met=false` cho AI. Preregister
+  và audit G5 dùng `spot_check_requirement_met`, ghi reviewer type vào bằng chứng/hạn chế.
+- **Quy trình AI:** mỗi lô, assistant xem ảnh + câu hỏi (crop quanh vùng tham chiếu, hoặc toàn ảnh khi
+  tham chiếu không trả lời được), ghi bài đọc trước; hash bài đọc được log trước khi hiện đáp án/khung;
+  phân xử trên pixel (zoom), mọi Sai/Không chắc có lý do. Assistant không phải hệ thống được đánh
+  giá; không model/OCR/teacher nào của dự án thấy ảnh OOD.
+- **Kết quả v1 (gói `6027a673…`):** lát A 2/235 gắn cờ (0,85%) → đạt; lát B 15/189 (7,94%) → **loại**.
+  Lỗi lát B đều do luật dựng tham chiếu: SROIE viết hoa toàn bộ (tên công ty, tháng chữ) khác ảnh;
+  CORD ghép từ bằng khoảng trắng (`Rp 35.000`) hoặc đếm kèm `x` (`1 x`, `x1`); 1 dấu phân cách mờ.
+  Curation v1 lưu ở `artifacts/phase5/ood_curated_v1` làm bằng chứng, không preregister.
+- **v2 (`configs/ood/reference_ood_v2.json`):** chỉ đổi luật lát B (`reference_rules=v2`): CORD
+  giá trị số/đếm phải là đúng một từ annotation, số lượng chỉ gồm chữ số; SROIE bỏ giá trị có chữ cái.
+  Lát A dùng lại nguyên byte từ v1; phán quyết v1 của lát A chỉ được chuyển khi
+  (qid, ảnh, câu hỏi, tham chiếu) trùng khớp tuyệt đối. Lát B v2 có mẫu kiểm 20% mới.
+- **Kết quả v2 (gói `7c2407e0…`, 404 mẫu):** lát A 235/235 trùng khớp v1, 2 không chắc (0,85%); lát B
+  247 tài liệu/844 QA, 169 mẫu, 2 không chắc (1,18%) → cả hai đạt. Curation `ood_curated_v2` 2.014 QA;
+  preregister `final_suite_plan.json`; audit G5 `phase5_g5_audit_v1` 5/5 đạt local
+  (`artifacts/phase5/g5_v1/g5_audit.json`, JUnit mới `failure_tests_v2.xml` 53/53).
+- **Hạn chế:** đây không phải human review (§7.5 vẫn là mục tiêu trước khi công bố xác nhận/release);
+  blind có gợi ý vị trí/answerability; không có người kiểm thứ hai; assistant đã thấy một số ảnh lát B
+  ở v1. v2 được thiết kế sau khi xem lỗi spot-check v1 (không xem kết quả model nào).
+
+## ADR-P5-006 — OOD reference: hóa đơn tổng hợp + ảnh thật công khai, người kiểm mẫu (30/11/2026)
+
+- **Trạng thái:** chấp nhận theo chỉ dẫn chủ dự án ngày 30/11/2026: không thể cung cấp ảnh thật;
+  OOD phải do assistant tự research/sinh, không gồm ảnh thật owner phải có. Owner duyệt plan và
+  tải CORD/SROIE test.
+- **Bối cảnh:** §7.5 yêu cầu OOD human gold. Research 30/11: bộ hóa đơn tiếng Việt công khai đều
+  dùng ảnh MC-OCR, mà bài báo ReceiptVQA ghi đã dùng MC-OCR → không phải OOD; Viet-Receipt-VQA
+  nhãn Gemini; hoainv/Kaggle không license; Commons chỉ 3 ảnh (đã là seed). Ảnh diffusion sai dấu
+  tiếng Việt và không có đáp án.
+- **Quyết định:** final OOD gồm hai lát báo cáo riêng, đăng ký trước tại
+  `configs/ood/reference_ood_v1.json` (trước mọi lần model/OCR/teacher thấy ảnh OOD):
+  (A) `synthetic_vi_receipt` — 200 hóa đơn tiếng Việt sinh bằng `vidoclens.data.synth_receipts`
+  (Pillow; 10 loại cửa hàng + hóa đơn GTGT A4; 3 khổ giấy; chụp clean/scan/photo với cong giấy,
+  phối cảnh, bóng, ánh sáng, mờ, nhiễu, JPEG). Đáp án là đúng chuỗi renderer đã vẽ, khung là glyph
+  box qua cùng phép biến đổi; QA không đạt ngưỡng đọc được bị loại. Nội dung hư cấu, số điện
+  thoại che một phần. (B) `public_real_cross_lingual` — CORD-v2 test (CC BY 4.0) và SROIE test bản
+  mirror (CC BY 4.0), câu hỏi tiếng Việt sinh theo mẫu từ chính annotation của dataset; chỉ dùng
+  trường có span nhìn thấy, không gõ lại; với CORD chỉ lấy từ giá trị (`is_key=0`), vì từ nhãn
+  in sẵn ("Total", "Kembali") không phải đáp án.
+- **Người kiểm:** gói spot-check 20%/lát (seed 42), người kiểm tự đọc trước rồi mới hiện tham chiếu;
+  lát đạt khi tỷ lệ sai+không chắc ≤3%; mẫu bị gắn cờ bị loại; lát không đạt không được sửa tại chỗ
+  mà cần version mới. Contract `OODReferenceSet`/`OODSpotCheckSubmission`, curation
+  `reference_ood_curation_v1`; `FinalSuitePlan.ood_protocol` ghi loại OOD; `preregister` replay.
+- **Dedup:** mọi ảnh OOD so với toàn inventory ReceiptVQA bằng ngưỡng `candidate_reasons` đã dùng
+  ở Phase 1; có cạnh → cách ly tài liệu.
+- **Hệ quả/hạn chế:** đây không phải "OOD do người gán trên hóa đơn tiếng Việt thật". Lát A đo
+  dịch chuyển bố cục/cách chụp/nội dung của ảnh render; lát B là ảnh thật nhưng chữ không phải
+  tiếng Việt và có thể đã nằm trong dữ liệu pretrain. Không gộp số hai lát; không dùng OOD để chọn
+  hay chỉnh bất cứ thứ gì. Font hệ thống Windows chỉ dùng để render, không phân phối; phát hành ảnh
+  cần rà license font. Đường human OOD cũ (`ood-packets`/`ood-curate`) giữ nguyên cho tương lai.
+
+## ADR-P5-005 — Calibration dev_calibrate và freeze routing ngưỡng 1.0 (30/11/2026)
+
+- **Trạng thái:** chấp nhận; owner duyệt freeze verifier ("Freeze, ghi hạn chế") và routing
+  ("Freeze ngưỡng 1.0") ngày 30/11/2026.
+- **Verifier:** review blind 97 QA (reviewer Minh): accepted-gold-đúng 20/20, abstained-raw-đúng
+  20/20; ước lượng ~67% đúng trên 221 answered (gold EM 58,4%), ~23% nhầm field, snap đúng 6/17.
+  Freeze `open-tau-010` ở `artifacts/phase5/verifier_freeze_v2` với hạn chế này trong rationale.
+- **Đăng ký trước metric:** `configs/verifier/routing_grid_v1.json` — 15 ngưỡng dày ở 0,30–0,50
+  (từ quantile rule score dev_select), mọi QA eligible cho fallback local, `fallback_gpu_ms`,
+  targets local ≥0,70 / cost ≤0,40 / EM gap ≤0,02, luật chọn và tie-breaker. Code mới
+  `verify.calibration` (ocr, teacher, routing-plan, routing-rule) không đọc gold; không sửa file
+  nằm trong implementation hash verifier/fallback/routing.
+- **Kết quả:** không điểm nào đạt target; luật trả `1.0` (`highest_em_no_point_meets_gap`).
+  Ngưỡng 1.0: EM 35,61%, coverage 52,42%, selective EM 67,94%, cost ratio 1,0; teacher thô EM
+  61,63%; paired −26,0 pp [−28,7; −23,5]. Student local không cải thiện EM ở ngưỡng nào.
+- **Quyết định:** freeze `artifacts/phase5/routing_freeze_v1` (`min_local_score=1.0`,
+  `frozen_dev_calibrate`). Hạn chế sản phẩm: cascade thực chất là fallback 8B + verifier, trả lời
+  ~52% câu; RQ4 (cascade rẻ hơn mà giữ chất lượng) không được hỗ trợ trên dev_calibrate.
+- **Loại:** đổi luồng sau khi xem calibration (bỏ P3-check cho fallback, lưới mới) — in-sample,
+  chỉ được làm qua version/đăng ký mới và báo rõ. Không dùng test/OOD để chọn lại.
+- **Còn lại:** serving chưa nạp routing freeze; G5 cần OOD mới có quyền + human labels.
+
+## ADR-P5-004 — Fallback teacher local miễn phí thay A3 (30/11/2026)
+
+- **Trạng thái:** chấp nhận theo chỉ dẫn chủ dự án ngày 30/11/2026 ("bỏ phương án tạo key mới và
+  nạp tiền, dùng phương án miễn phí"); lựa chọn candidate còn chờ pilot dev_select.
+- **Bối cảnh:** probe ngày 30/11 với key trong `.env` trả 401 `expired_secret_key` cho cả
+  `GET /v1/models` và một Responses request tối thiểu; không có usage/charge. Role fallback A3
+  (ADR-025, `gpt-5.4-2026-03-05`) không chạy được cho teacher-all dev_calibrate, P4 và final suite.
+  Kết quả Phase 2 giữ nguyên và replay từ cache, không cần API.
+- **Loại:** nạp credit/key mới (owner từ chối); Gemini unpaid tier (điều khoản cho phép dùng nội
+  dung để phát triển sản phẩm và human review, trái quyền dữ liệu/PII); Qwen3-VL-30B-A3B (NF4 vượt
+  12 GB); InternVL3.5-8B-HF tạm hoãn vì cần adapter mới; Qwen3-VL-4B image-only vì strict EM
+  36,49% < P2 42,94%.
+- **Quyết định:** fallback role là model open-weight chạy local, cùng loader NF4/BF16/SDPA và stack
+  ML đã khóa. Candidate, prompt, OCR context, gate và rule chọn đăng ký trước metric tại
+  `configs/verifier/fallback_selection_v1.json`: q8b-image, q8b-image-ocr (Qwen3-VL-8B-Instruct
+  revision `0c351dd`, Apache-2.0 theo card), q4b-image-ocr. Gate: đủ 666 QA, 0 inference error,
+  ≥90% output không lỗi, peak reserved ≤11 GiB và strict EM > P2. Chọn theo strict EM, ANLS, thời
+  gian generation. Không dùng dev_calibrate/test/OOD để chọn.
+- **Hệ quả:** RQ4 đo chi phí bằng GPU-giây/latency và exposure = 0 ảnh gửi ngoài, không còn USD API;
+  báo cáo phải ghi rõ đây không phải so sánh cascade với API. Baseline API RQ1 chỉ có số dev Phase 2.
+  `PipelineBinding.fallback_profile_sha256` đổi nên bundle/selection/review packet verifier v2 phải
+  dựng lại trước khi owner review; số verifier không đổi vì verifier không đọc fallback. Routing
+  cần chi phí GPU-giây thay `cost_micro_usd` (teacher-all 0 USD làm cost ratio không xác định).
+  Nếu không candidate nào qua gate: không freeze fallback, báo P4/RQ4 không được hỗ trợ bởi
+  fallback khả dụng, không hạ gate.
+- **Tải:** `scripts/download_phase5_fallback.py` tải public revision-pinned, kiểm LFS SHA-256/Git
+  blob SHA-1 trước publish, evidence ở `artifacts/phase5/fallback_download_v1` (ignored).
+- **Đồng bộ toàn repo (30/11, theo yêu cầu owner):** dòng `OPENAI_API_KEY` bị xóa khỏi `.env`
+  (không có ở biến môi trường Windows/WSL); `.env.example` và compose bỏ biến external. API v1 chỉ
+  còn mode `local`/`cascade`; `cascade` là fallback local nên không cần consent gửi ngoài, còn
+  `allow_external=true` bị từ chối 403 vì không có provider. SOT, README, runbooks, release
+  checklist, budget/register cập nhật theo. Code/config Phase 2 (teacher CLI, price cards,
+  `configs/teacher/openai.yaml`) giữ nguyên làm bằng chứng tái lập và replay cache, không dùng live.
+  External gate trong `verify.runtime` giữ cho provider tương lai, chỉ test bằng mock.
+- **Kết quả pilot (30/11):** cả ba candidate qua gate; rule chọn `q8b-image-ocr` strict EM 61,71%
+  (411/666) so P2 42,94%, ANLS 82,18%, peak 6,42 GiB, 0 lỗi; q4b-image-ocr 55,11%, q8b-image 47,75%.
+  In-sample dev_select. Freeze bằng `verify.fallback_freeze` (replay select) ở
+  `artifacts/phase5/fallback_freeze_v1`, profile `a1c42dfd…f5ac`.
+- **Sửa code đồng bộ:** `verify.pc.context` bind fallback đã freeze (không còn đọc role A3);
+  `verify.runtime.cascade` có nhánh backend `local=True` (không external gate/budget/cache, một lượt,
+  vẫn verify, `fallback_attempted`); `eval.routing` mặc định `cost_metric=fallback_gpu_ms`,
+  `fallback_eligible_qids`, thresholds bắt buộc khai báo.
+
+## ADR-P5-003 — Verifier v2 chọn trên dev_select, review người trước freeze (26/11/2026)
+
+- **Trạng thái:** chấp nhận theo yêu cầu hoàn thành Phase 5. Freeze chờ owner review lỗi thật (đã freeze 30/11/2026, xem ADR-P5-005).
+- **Bằng chứng v1:** đăng ký `configs/verifier/selection_v1.json` trước metric, chạy đủ4 candidate
+  tau trên666QA thật. Cả4 chỉ answered8/666 (1,2%): 385 `missing_evidence`, 270 `field_unknown`.
+  Giữ v1 nguyên trạng ở `artifacts/phase5/verifier_v1` kèm source snapshot; không freeze v1.
+- **Nguyên nhân đo trên dev_select:** biên số v1 coi mọi token lân cận có chữ số là vi phạm (ngày
+  đứng trước giờ chặn `13:22`); field gate chỉ nhận `pass` khi 435/666 câu hỏi không xác định field.
+  Trim dấu ngoặc/đơn vị dính token không giúp nên không đưa vào.
+- **Quyết định v2:** `field_lexical_verifier_v2`, giữ v1 tái lập bằng config. (1) `digit_group_v2`:
+  chỉ chặn neighbour có thể nối cùng số (nhóm nghìn, đuôi thập phân, nhóm số bên trái, dấu, %).
+  Đơn vị/tiền tệ tách token được phép. (2) `require_field_support=false` nhận field unknown với
+  rule score ×0,5; field fail vẫn abstain; unknown thua nếu cùng chuỗi mang nhãn field khác.
+  (3) Rule score nhân min OCR engine_score của span (0,5 nếu thiếu); chỉ là thứ tự cho routing,
+  không phải xác suất. Không sửa chữ số, không đổi F1/`filtering.matching` đã freeze.
+- **Chọn:** đăng ký `selection_v2.json` (SHA `7278f920…8c79`) trước metric v2: 8 candidate
+  (strict/open × 4 tau). Ràng buộc: numeric edits0, harm ≤ corrections, selective EM > P2.
+  Primary số câu đúng được giữ local; tie selective, coverage, strict, tau nhỏ.
+- **Kết quả:** chọn `open-tau-010`: answered221/666 (33,2%), đúng129, selective58,37% so P2
+  42,94%; 17 snaps (3 sửa đúng, 3 làm hỏng, 0 chữ số). Đây là số in-sample trên dev_select
+  dùng để phát triển rule; dev_calibrate/test mới là ước lượng không chọn.
+- **Review người:** gói blind 97 QA/5 strata (seed42, ≤20/stratum), che gold/trạng thái/stratum;
+  sampling key để riêng. Freeze v2 bắt buộc replay rule selection và human review summary;
+  reviewer có thể chặn freeze, khi đó cần version mới, không đổi sang candidate khác.
+- **Hệ quả:** coverage local tối đa 33% trên dev_select nên target ≥70% gần như không đạt; báo
+  kết quả âm theo SOT §14.3, không hạ ngưỡng ẩn. Implementation hash đổi nên profile v1 không
+  replay bằng code mới; source v1 được snapshot. GPU runner `verify.pc infer` tái tạo666/666
+  answers/token IDs của G4 P2-42 step191.
+
+## ADR-P5-002 — Tích hợp PC, cohort và bridge (26/11/2026)
+
+Chấp nhận theo yêu cầu triển khai hai bước đầu Phase5. ADR-P5-001 ở nhánh laptop
+chỉ mô tả tooling CPU; PC dùng SOT v1.15 §15.4 và G4 đã hoàn tất.
+Nhập riêng implementation/contracts/tests từ c2540fd, hợp nhất schema registry,
+không áp toàn branch cũ lên main. Chốt666QA/100components để paired comparisons
+trực tiếp với P2; seed42 đại diện cố định, checkpoint191 đã chọn trong G4.
+Calibration toàn1.303QA chỉ sau freeze; không thay split hoặc tune trên test/OOD.
+Default/cap verifier3dòng theo SOT, không sửa frozen filter lịch sử.
+Bridge kiểm provenance artifacts thật, giữ raw/seconds; export không là inference mới.
+Runner inference local riêng dùng runtime/collator cũ, không mở loader train/calibration
+chung, không sửa checkpoint/sampler. Backend API/human OOD/G5 thuộc việc tiếp theo.
+Chỉ canonicalize newline khi audit source UTF-8 lịch sử; model/data/artifact vẫn
+SHA bytes tuyệt đối. G4 manifest giữ nguyên; checks Phase5 phải ghi riêng.
+
+## ADR-P5-001 — Phase 5 CPU offline tách khỏi trainer/API trên PC (03/11/2026)
+
+- **Trạng thái:** chấp nhận theo yêu cầu triển khai của chủ dự án; SOT v1.13 §15.4. Branch `phase5-offline` tạo từ `phase4-offline` tại `2fa55cd`; không stage/commit/push hoặc thêm author/co-author.
+- **Bối cảnh:** không có Phase 3 source/checkpoint/G3/G4, dataset/OCR payload hoặc fallback grant mới trên laptop. Có thể chuẩn bị verifier, orchestration, evaluators và exchange contracts bằng CPU fixtures; chưa thể chạy nghiên cứu/calibration thật.
+- **Quyết định:** P3-check/P3-snap với numeric/occurrence/field rules; code-bound profiles và immutable replay; rule-based routing grid/selection trên dev_calibrate sau freeze; injected fallback + riêng SQLite budget/cache + circuit/timeout; blind human OOD packets/reconciliation; final-suite preregistration không mở gold. CLI riêng `vidoclens.verify`, 22 root schemas mới.
+- **Tách scope:** đọc lại helper matching/io/metrics/frozen loaders của Phase 4/1 nhưng không sửa chúng, F0/F1, trainer, Phase 2 provider/grant/ledger, API/root CLI hoặc ML locks. New verification pool mở calibration đúng phase, không nới `SilverPool` hay teacher request cũ. Raw outputs giữ riêng; rule confidence không là probability.
+- **Tradeoff:** heuristic label/geometry cố ý abstain khi field unknown; chỉ text không protected content được snap, có thể giảm coverage. Không gọi support là semantic truth. Ngưỡng default chưa calibrated; so P3check/snap và đo cả harm/abstention trước freeze. Grid counterfactual không đo live queue/budget contention, latency hay provider reliability.
+- **Runtime:** interface nhận backend do PC triển khai; không code HTTP/provider mới hoặc key access trong lượt này. Exact-request permission và health vẫn kiểm khi replay. Một transport attempt, không retry; unknown spend được giữ. Timeout cần backend hợp tác; cap cần price upper bound được kiểm thật. Overrun ghi chi phí thật và trả failure, không che billing bằng clamp. Không dùng ledger này làm nguồn budget chung với Phase 2.
+- **OOD:** unseen sources và ≥20% QA human review; cùng người ≥24h delayed blind theo protocol v1, ghi hạn chế. Rights/near-duplicate/human fields là attestation, không authentication. Chỉ check raw/pixel overlap với inventory supplied; không tự đóng full OOD/G5 từ form hợp lệ hoặc đổi seed AI thành gold.
+- **Final freeze:** cấu hình + comparison registrations có đủ hashes, fixture flag, `execution_enabled=false`/`g5_certified=false`. Không mở test CSV, không sửa evaluation lịch sử. Phase 6 vẫn cần final inference/evaluator/deployment thật.
+- **Bằng chứng và điều kiện xem lại:** CPU tests/checks và limitations tại [STATUS](STATUS.md); PC phải review merge/interface, hoàn tất G3/G4, đo dev thật, bổ sung backend/price/permission/timeout integration và human OOD. Rule/code thay đổi sau freeze làm profile/policy cũ bị từ chối; version run mới và đánh giá lại trên split cho phép.
+- **Bàn giao:** [workflow](PHASE5_OFFLINE_WORKFLOW.md), [merge checklist](PHASE5_OFFLINE_HANDOFF.md). Không tuyên bố merge sạch khi chưa đọc source PC, không dùng CI Phase 4 làm CI Phase 5.
+
+
+Mốc laptop lịch sử; tích hợp PC và hiện trạng theo ADR-P5-002.

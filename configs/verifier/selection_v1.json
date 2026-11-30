@@ -1,0 +1,55 @@
+{
+  "protocol": "phase5_verifier_selection_v1",
+  "partition": "dev_select",
+  "cohort": "artifacts/phase3/dev_protocol_v2.json",
+  "student": "P2 seed42 step191 (G4 evidence), historical export artifacts/phase5/integration_v1",
+  "ocr": "artifacts/phase4/dev_ocr_v1.jsonl",
+  "base_config": {
+    "protocol": "field_lexical_verifier_v1",
+    "min_text_length": 6,
+    "candidate_margin": 0.05,
+    "max_label_gap": 0.08,
+    "max_span_line_gap": 0.08,
+    "max_document_tokens": 4096,
+    "max_span_tokens": 24,
+    "max_lines": 3,
+    "max_answer_characters": 1024,
+    "part_protocol": "whole_answer_v1",
+    "require_field_support": true,
+    "numeric_edits_allowed": false
+  },
+  "candidates": {
+    "tau-000": {"text_threshold": 0.0},
+    "tau-005": {"text_threshold": 0.05},
+    "tau-010": {"text_threshold": 0.10},
+    "tau-015": {"text_threshold": 0.15}
+  },
+  "reference_candidate": "tau-000",
+  "operational_variant": "P3-snap",
+  "reported_variants": ["P2", "P3-check", "P3-snap"],
+  "hard_constraints": [
+    "snap.numeric_edits == 0",
+    "snap.harmed <= snap.corrected"
+  ],
+  "eligibility": "P3-snap correct answered count >= reference_candidate P3-snap correct answered count",
+  "primary": "P3-snap selective_accuracy_desc",
+  "tie_breakers": [
+    "P3-snap correct_answered_desc",
+    "P3-snap coverage_desc",
+    "text_threshold_asc"
+  ],
+  "human_error_review": {
+    "required_before_freeze": true,
+    "reviewer_kind": "human",
+    "strata": ["accepted_correct", "accepted_wrong", "abstained_raw_correct", "abstained_raw_wrong", "snapped"],
+    "per_stratum": 20,
+    "seed": 42,
+    "blind_to_gold_and_outcome": true,
+    "may_change_selected_candidate": false,
+    "may_veto_freeze_with_recorded_reason": true
+  },
+  "bootstrap_resamples": 2000,
+  "bootstrap_seed": 42,
+  "calibration_test_or_ood_selection_allowed": false,
+  "frozen_before_verifier_dev_metrics": true
+}

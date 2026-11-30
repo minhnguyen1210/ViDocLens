@@ -1,0 +1,149 @@
+{
+  "additionalProperties": false,
+  "description": "Everything that changes fallback outputs; its digest becomes the binding's fallback hash.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "protocol": {
+      "const": "local_fallback_teacher_v1",
+      "default": "local_fallback_teacher_v1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "candidate": {
+      "minLength": 1,
+      "title": "Candidate",
+      "type": "string"
+    },
+    "registration_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Registration Sha256",
+      "type": "string"
+    },
+    "model_id": {
+      "minLength": 1,
+      "title": "Model Id",
+      "type": "string"
+    },
+    "model_revision": {
+      "pattern": "^[a-f0-9]{40,64}$",
+      "title": "Model Revision",
+      "type": "string"
+    },
+    "snapshot_manifest_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Snapshot Manifest Sha256",
+      "type": "string"
+    },
+    "input_mode": {
+      "enum": [
+        "image_only",
+        "image_ocr"
+      ],
+      "title": "Input Mode",
+      "type": "string"
+    },
+    "prompt_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Prompt Sha256",
+      "type": "string"
+    },
+    "implementation_sha256": {
+      "pattern": "^[a-f0-9]{64}$",
+      "title": "Implementation Sha256",
+      "type": "string"
+    },
+    "max_new_tokens": {
+      "const": 128,
+      "default": 128,
+      "title": "Max New Tokens",
+      "type": "integer"
+    },
+    "max_input_tokens": {
+      "const": 8192,
+      "default": 8192,
+      "title": "Max Input Tokens",
+      "type": "integer"
+    },
+    "min_image_pixels": {
+      "const": 4096,
+      "default": 4096,
+      "title": "Min Image Pixels",
+      "type": "integer"
+    },
+    "max_image_pixels": {
+      "const": 262144,
+      "default": 262144,
+      "title": "Max Image Pixels",
+      "type": "integer"
+    },
+    "max_ocr_tokens": {
+      "const": 4096,
+      "default": 4096,
+      "title": "Max Ocr Tokens",
+      "type": "integer"
+    },
+    "seed": {
+      "const": 42,
+      "default": 42,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "do_sample": {
+      "const": false,
+      "default": false,
+      "title": "Do Sample",
+      "type": "boolean"
+    },
+    "quantization": {
+      "const": "nf4_double_bfloat16",
+      "default": "nf4_double_bfloat16",
+      "title": "Quantization",
+      "type": "string"
+    },
+    "attention": {
+      "const": "sdpa",
+      "default": "sdpa",
+      "title": "Attention",
+      "type": "string"
+    },
+    "status": {
+      "default": "candidate",
+      "enum": [
+        "candidate",
+        "frozen_dev_select"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "selection_evidence_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Selection Evidence Sha256"
+    }
+  },
+  "required": [
+    "candidate",
+    "registration_sha256",
+    "model_id",
+    "model_revision",
+    "snapshot_manifest_sha256",
+    "input_mode",
+    "prompt_sha256",
+    "implementation_sha256"
+  ],
+  "title": "LocalFallbackProfile",
+  "type": "object"
+}

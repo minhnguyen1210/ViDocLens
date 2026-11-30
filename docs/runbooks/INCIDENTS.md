@@ -9,9 +9,9 @@ Ghi thời điểm, request/run ID, release ID, triệu chứng và phạm vi �
 | Sự cố | Hành động ngay | Kiểm tra trước phục hồi |
 |---|---|---|
 | GPU OOM / worker chết | Ngừng nhận thêm việc; drain/khởi động worker có kiểm soát; không retry cùng input vô hạn | Pixel/sequence limits, concurrency=1, VRAM rò rỉ; smoke cả ảnh khó |
-| OCR lỗi hoặc thiếu evidence | Trả trạng thái phù hợp/abstain; chỉ external khi có quyền và budget | OCR engine/cache version, tọa độ resize, ảnh decode; không coi OCR rỗng là xác nhận không có đáp án |
-| Provider timeout/429/5xx | Retry hữu hạn với backoff; circuit breaker; giữ budget reservation đúng | Retry-after, ledger và partial response; không gửi lại Batch đã có result |
-| Vượt trần hoặc usage bất thường | Tắt external routing/silver jobs; giữ local còn an toàn | Reconcile reserved/spent, duplicate request, price version; không reset ledger để chạy tiếp |
+| OCR lỗi hoặc thiếu evidence | Trả trạng thái phù hợp/abstain; không có external trong v1 | OCR engine/cache version, tọa độ resize, ảnh decode; không coi OCR rỗng là xác nhận không có đáp án |
+| Fallback local timeout/OOM | Một lượt, không retry trong request; circuit breaker; abstain, không route sang cloud (ADR-P5-004) | Retry-after, ledger và partial response; không gửi lại Batch đã có result |
+| Usage bất thường (lịch sử API) | Không áp dụng cho v1; nếu ADR mới bật external: tắt external routing/silver jobs, giữ local | Reconcile reserved/spent, duplicate request, price version; không reset ledger để chạy tiếp |
 | Sai số tiền / sai trường | Tạm dừng release/route có vấn đề; dùng bundle trước hoặc abstain | Raw answer, evidence đúng quyền, semantic field confusion, numeric normalization và snap policy |
 | Readiness fail sau cập nhật | Không chuyển traffic vào bản mới | Base/adapter/processor compatibility, file hash, disk space, GPU driver |
 | Nghi lộ key/PII | Dừng đường xuất dữ liệu liên quan; thu hồi/rotate secret và hạn chế log/artifact | Tìm phạm vi truy cập, xử lý cache/backups theo quyền và retention; không đưa dữ liệu lộ vào báo cáo công khai |

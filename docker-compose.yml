@@ -4,8 +4,6 @@ services:
     build: .
     ports:
       - "127.0.0.1:8000:8000"
-    environment:
-      VIDOCLENS_EXTERNAL_ENABLED: "false"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live')"]
       interval: 15s

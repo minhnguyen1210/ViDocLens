@@ -1,3 +1,5 @@
+# HISTORICAL (Phase 2, ADR-023-025). Since ADR-P5-004 (30/11/2026) the OpenAI key is retired
+# and v1 has no external provider; kept only to document how the Phase 2 live run was made.
 param(
     [string]$RunId = (Get-Date -Format 'yyyyMMdd_HHmmss')
 )

@@ -31,7 +31,8 @@ assignments cannot expose training gold. Frozen readers verify graph/plan hashes
 `FeatureFingerprint`/`FeatureCandidate` validate rotation/crop/gradient artifacts.
 `TranscriptionReview`/`OODAnnotation` distinguish AI review from human gold, preserve
 evidence provenance and reject AI records claiming human verification. There are
-71 exported root schemas after Phase 4 integration; stored corpus/PII/model payloads
+96 exported root schemas after Phase 5 ADR-P5-004 (verifier v2 adds `VerifierReviewPacket` and
+`VerifierHumanReview`; fallback adds `LocalFallbackProfile`); stored corpus/PII/model payloads
 remain Git ignored.
 
 Phase 4 adds `SilverSample`, `SilverPool`, `SilverLabel`, `SilverBatch`,

@@ -1,0 +1,25 @@
+{
+  "protocol": "reference_ood_ai_spot_check_registration_v1",
+  "adr": "ADR-P5-007",
+  "registered_at": "2026-11-30",
+  "registered_before_review": true,
+  "owner_instruction": "Owner asked the assistant on 30/11/2026 to perform and save the OOD spot-check itself, and approved sending the CORD/SROIE test images in the packet (CC BY 4.0) to the assistant's model provider for this review only.",
+  "packet": "artifacts/phase5/ood_spotcheck_v1",
+  "packet_sha256": "6027a673794458bbfe499518df0b83ca9c6a4f4ec925942efac2914e7333feff",
+  "reviewer": "Claude Opus 5.5 (claude-opus-5-5), AI assistant in Claude Code",
+  "reviewer_type": "ai",
+  "not_evaluated_systems": "the reviewer is not a student, fallback teacher, OCR engine or any system in the final suite; no evaluated system sees OOD images in this step",
+  "acceptance_rule_unchanged": "per slice (incorrect + uncertain) / checked <= 0.03 from configs/ood/reference_ood_v1.json; every flagged QA is excluded; a rejected slice is not repaired in place",
+  "procedure": {
+    "1_blind_reading": "For every packet QA the reviewer sees the question and image pixels without reference answers, answer list length or boxes, and writes an own reading (or 'not present') before any reveal. For QA whose reference carries evidence boxes, the view is a context crop around the union of those boxes, widened to include neighbouring labels and lines; the location cue is disclosed as a limitation. For QA without boxes the reviewer sees the whole image in readable tiles.",
+    "2_freeze_readings": "Readings are written to blind_readings.jsonl and hashed before the reference reveal for that batch; they are never edited afterwards.",
+    "3_reveal": "The reviewer then sees the reference answers and boxes drawn on a context crop (or the whole image for unanswerable references).",
+    "4_verdict": "correct: the reference matches the pixels exactly (NFC, all listed alternatives are visible strings), answers the question's field, and the boxes contain it; for unanswerable references the information is genuinely absent. incorrect: the pixels show a different string, the field is wrong, the box misses the text, or an unanswerable reference has the information. uncertain: pixels are too degraded to decide. Disagreement between own reading and reference is adjudicated on the pixels, never resolved in favour of the reference by default. Every non-correct verdict carries a note.",
+    "5_no_tuning": "Verdicts only include/exclude QA; no reference, question, image, generator, threshold or system is changed."
+  },
+  "limitations": [
+    "AI review, not human review: SOT 7.5 human OOD gold and a human spot-check remain targets before confirmatory/release claims",
+    "blind phase is location-cued (crop around the reference region) and answerability-cued (crop vs whole image)",
+    "the reviewer's own vision errors are not independently checked by a second reviewer"
+  ]
+}

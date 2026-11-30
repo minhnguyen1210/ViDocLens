@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm tra OOD</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--muted:#6b6b70;--line:#dedcd6;--accent:#1f5fbf;--ok:#1d7a46;--bad:#b3261e;--warn:#9a6700;--box:#e0262680}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1e1e21;--ink:#ececef;--muted:#a1a1a8;--line:#34343a;--accent:#6ea2ff;--ok:#5cc28a;--bad:#ff8a80;--warn:#e3b341;--box:#ff5a5a90}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header b{font-size:16px}.bar{flex:1;min-width:160px;height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+main{max-width:1180px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:16px}
+@media (max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.imgwrap{position:relative;display:inline-block;max-width:100%}.imgwrap img{display:block;max-width:100%;max-height:78vh;cursor:zoom-in}
+.imgwrap.zoom img{max-height:none;cursor:zoom-out}.ov{position:absolute;border:2px solid var(--bad);background:var(--box);pointer-events:none}
+.q{font-size:18px;font-weight:600;margin:4px 0 12px}.muted{color:var(--muted);font-size:13px}
+input[type=text],textarea{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;padding:7px 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button:disabled{opacity:.45;cursor:not-allowed}
+.ref{margin:12px 0;padding:10px;border-left:4px solid var(--accent);background:var(--bg);border-radius:4px}
+.verdicts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.verdicts label{border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+.verdicts input{margin-right:6px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.tag{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--line)}.notice{color:var(--ok)}.err{color:var(--bad)}
+#finish{max-width:1180px;margin:0 auto 32px;padding:0 16px}
+</style>
+</head>
+<body>
+<header><b>Kiểm tra mẫu OOD</b><span id="pos"></span><div class="bar"><i id="prog"></i></div><span class="muted" id="done"></span></header>
+<main>
+  <section class="card"><div class="imgwrap" id="wrap"><img id="img" alt="Ảnh hóa đơn"></div>
+  <p class="muted">Bấm vào ảnh để phóng to/thu nhỏ. Khung đỏ chỉ hiện sau khi xem đáp án tham chiếu.</p></section>
+  <section class="card">
+    <span class="tag" id="slice"></span>
+    <div class="q" id="question"></div>
+    <label>1. Tự đọc trên ảnh: bạn thấy đáp án là gì?</label>
+    <input type="text" id="own" autocomplete="off">
+    <div class="row"><label><input type="checkbox" id="none"> Ảnh không có / không đọc được</label></div>
+    <div class="row"><button id="reveal" class="primary" disabled>2. Hiện đáp án tham chiếu</button></div>
+    <div id="after" hidden>
+      <div class="ref" id="ref"></div>
+      <div>3. Đáp án tham chiếu và khung đỏ có đúng với ảnh không?</div>
+      <div class="verdicts">
+        <label><input type="radio" name="v" value="correct">Đúng (1)</label>
+        <label><input type="radio" name="v" value="incorrect">Sai (2)</label>
+        <label><input type="radio" name="v" value="uncertain">Không chắc (3)</label>
+      </div>
+      <textarea id="note" rows="2" placeholder="Bắt buộc ghi lý do nếu chọn Sai / Không chắc"></textarea>
+    </div>
+    <div class="row"><button id="prev">← Trước</button><button id="next" class="primary">Tiếp →</button><span class="err" id="msg"></span></div>
+    <p class="muted">Đúng = câu trả lời tham chiếu khớp chữ trên ảnh (kể cả các cách viết được liệt kê) và khung đỏ chứa vùng đó; với câu "không trả lời được" = ảnh thật sự không có thông tin. Phím tắt: 1/2/3 chọn, Enter = tiếp.</p>
+  </section>
+</main>
+<section id="finish" class="card">
+  <b>Hoàn tất</b>
+  <div class="row"><label style="flex:1">Họ tên người kiểm: <input type="text" id="reviewer"></label></div>
+  <div class="row"><label><input type="checkbox" id="att1"> Tôi đã tự xem ảnh cho từng mẫu.</label></div>
+  <div class="row"><label><input type="checkbox" id="att2"> Với mỗi mẫu, tôi tự đọc đáp án trước khi bấm hiện đáp án tham chiếu.</label></div>
+  <div class="row"><button id="save" class="primary">Lưu kết quả JSON</button><span id="notice" class="notice"></span></div>
+</section>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),R=D.records,KEY='ood-spot-'+D.packet_sha256;
+let S={i:0,items:{}};try{const s=localStorage.getItem(KEY);if(s)S=JSON.parse(s)}catch(e){}
+const $=id=>document.getElementById(id);
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function st(){const r=R[S.i];return S.items[r.qid]||(S.items[r.qid]={own:'',none:false,revealed:false,verdict:'',note:''})}
+function boxes(show){document.querySelectorAll('.ov').forEach(e=>e.remove());if(!show)return;const r=R[S.i],w=$('wrap');
+ for(const b of r.boxes){const d=document.createElement('div');d.className='ov';Object.assign(d.style,{left:b.x0*100+'%',top:b.y0*100+'%',width:(b.x1-b.x0)*100+'%',height:(b.y1-b.y0)*100+'%'});w.appendChild(d)}}
+function render(){const r=R[S.i],s=st();$('img').src=r.image;$('slice').textContent=r.slice==='synthetic_vi_receipt'?'Hóa đơn tổng hợp (tiếng Việt)':'Hóa đơn thật công khai (nước ngoài)';
+ $('question').textContent=r.question;$('own').value=s.own;$('none').checked=s.none;$('own').disabled=s.revealed;$('none').disabled=s.revealed;
+ $('reveal').disabled=s.revealed||!(s.own.trim()||s.none);$('after').hidden=!s.revealed;
+ $('ref').innerHTML='';if(s.revealed){if(r.answerable){$('ref').append('Đáp án tham chiếu: ');r.answers.forEach((a,k)=>{const c=document.createElement('code');c.textContent=a;$('ref').append(k?' hoặc ':'',c)})}else $('ref').textContent='Tham chiếu: KHÔNG trả lời được (thông tin không có trên ảnh).'}
+ document.querySelectorAll('input[name=v]').forEach(x=>x.checked=x.value===s.verdict);$('note').value=s.note;boxes(s.revealed);
+ const n=Object.values(S.items).filter(x=>x.verdict).length;$('pos').textContent=`Mẫu ${S.i+1}/${R.length}`;$('done').textContent=`Đã chấm ${n}/${R.length}`;$('prog').style.width=(100*n/R.length)+'%';$('msg').textContent='';persist()}
+$('own').oninput=e=>{st().own=e.target.value;$('reveal').disabled=!(st().own.trim()||st().none);persist()};
+$('none').onchange=e=>{st().none=e.target.checked;$('reveal').disabled=!(st().own.trim()||st().none);persist()};
+$('reveal').onclick=()=>{st().revealed=true;render()};
+document.querySelectorAll('input[name=v]').forEach(x=>x.onchange=()=>{st().verdict=x.value;render()});
+$('note').oninput=e=>{st().note=e.target.value;persist()};
+$('img').onclick=()=>$('wrap').classList.toggle('zoom');
+function go(d){const s=st();if(d>0&&s.verdict&&s.verdict!=='correct'&&!s.note.trim()){$('msg').textContent='Cần ghi lý do.';return}S.i=Math.max(0,Math.min(R.length-1,S.i+d));render();window.scrollTo(0,0)}
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||(e.target.id==='own'&&e.key!=='Enter')||e.target.id==='reviewer')return;
+ const s=st();if(['1','2','3'].includes(e.key)&&s.revealed){s.verdict=['correct','incorrect','uncertain'][+e.key-1];render()}
+ else if(e.key==='Enter'){if(!s.revealed&&!$('reveal').disabled){st().revealed=true;render()}else if(s.revealed)go(1)}});
+$('save').onclick=()=>{const miss=R.findIndex(r=>{const s=S.items[r.qid];return !s||!s.revealed||!s.verdict||(s.verdict!=='correct'&&!s.note.trim())});
+ if(miss>=0){S.i=miss;render();$('notice').textContent='';$('msg').textContent='Mẫu này chưa chấm xong.';return}
+ if(!$('reviewer').value.trim()||!$('att1').checked||!$('att2').checked){$('notice').className='err';$('notice').textContent='Cần nhập tên và tick hai xác nhận.';return}
+ const out={packet_sha256:D.packet_sha256,fixture_only:D.fixture_only,reviewer:$('reviewer').value.trim(),reviewer_type:'human',reviewed_at:new Date().toISOString(),
+  image_review_attested:true,answer_before_reveal_attested:true,verdicts:R.map(r=>({qid:r.qid,verdict:S.items[r.qid].verdict,note:S.items[r.qid].note.trim()}))};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='phase5-ood-spotcheck.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);$('notice').className='notice';$('notice').textContent='Đã tạo file kết quả để bạn lưu.'};
+render();
+</script>
+</body>
+</html>

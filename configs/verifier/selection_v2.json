@@ -1,0 +1,65 @@
+{
+  "protocol": "phase5_verifier_selection_v2",
+  "supersedes": "phase5_verifier_selection_v1 (run kept; all four v1 candidates answered 8/666 dev_select QA)",
+  "design_basis": "dev_select error analysis of v1: 385 missing_evidence (neighbour-token numeric boundary), 270 field_unknown (strict field gate). dev_select is the development split; v2 dev metrics are in-sample and not confirmatory.",
+  "partition": "dev_select",
+  "cohort": "artifacts/phase3/dev_protocol_v2.json",
+  "student": "P2 seed42 step191 (G4 evidence), historical export artifacts/phase5/integration_v1",
+  "ocr": "artifacts/phase4/dev_ocr_v1.jsonl",
+  "base_config": {
+    "protocol": "field_lexical_verifier_v2",
+    "min_text_length": 6,
+    "candidate_margin": 0.05,
+    "max_label_gap": 0.08,
+    "max_span_line_gap": 0.08,
+    "max_document_tokens": 4096,
+    "max_span_tokens": 24,
+    "max_lines": 3,
+    "max_answer_characters": 1024,
+    "part_protocol": "whole_answer_v1",
+    "unknown_field_weight": 0.5,
+    "numeric_boundary": "digit_group_v2",
+    "score_ocr_confidence": true,
+    "numeric_edits_allowed": false
+  },
+  "candidates": {
+    "strict-tau-000": {"require_field_support": true, "text_threshold": 0.0},
+    "strict-tau-005": {"require_field_support": true, "text_threshold": 0.05},
+    "strict-tau-010": {"require_field_support": true, "text_threshold": 0.10},
+    "strict-tau-015": {"require_field_support": true, "text_threshold": 0.15},
+    "open-tau-000": {"require_field_support": false, "text_threshold": 0.0},
+    "open-tau-005": {"require_field_support": false, "text_threshold": 0.05},
+    "open-tau-010": {"require_field_support": false, "text_threshold": 0.10},
+    "open-tau-015": {"require_field_support": false, "text_threshold": 0.15}
+  },
+  "operational_variant": "P3-snap",
+  "reported_variants": ["P2", "P3-check", "P3-snap"],
+  "hard_constraints": [
+    "snap.numeric_edits == 0",
+    "snap.harmed <= snap.corrected",
+    "P3-snap selective_em > P2 selective_em"
+  ],
+  "primary": "P3-snap correct_answered_desc",
+  "tie_breakers": [
+    "P3-snap selective_em_desc",
+    "P3-snap coverage_desc",
+    "require_field_support_true_first",
+    "text_threshold_asc"
+  ],
+  "rule_score": "(1 - edit distance) x (1.0 field pass | 0.5 field unknown) x min OCR engine_score of evidence spans (0.5 if missing); ordering feature for dev_calibrate routing, never a probability",
+  "human_error_review": {
+    "required_before_freeze": true,
+    "candidate": "selected candidate only",
+    "reviewer_kind": "human",
+    "strata": ["snapped", "accepted_correct", "accepted_wrong", "abstained_raw_correct", "abstained_raw_wrong"],
+    "per_stratum": 20,
+    "seed": 42,
+    "blind_to_gold_and_outcome": true,
+    "may_change_selected_candidate": false,
+    "veto": "reviewer may block the freeze with a recorded reason; a new verifier version and registration are then required"
+  },
+  "bootstrap_resamples": 2000,
+  "bootstrap_seed": 42,
+  "calibration_test_or_ood_selection_allowed": false,
+  "frozen_before_verifier_v2_dev_metrics": true
+}

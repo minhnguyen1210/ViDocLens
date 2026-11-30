@@ -1,3 +1,5 @@
+# HISTORICAL (Phase 2, ADR-023-025). Since ADR-P5-004 (30/11/2026) the key is retired;
+# keep this file unchanged for cache replay/reproducibility, never for new live runs.
 schema_version: '1.0'
 provider: openai
 endpoint: responses
