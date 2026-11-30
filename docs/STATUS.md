@@ -126,8 +126,7 @@ dev_select (rule phát triển từ chính lỗi v1); target local coverage ≥7
 
 ## Việc owner cần làm (blocker và điều kiện gỡ)
 
-1. **Review và commit/push thủ công** thay đổi Phase 5 (không gồm `artifacts/`, `data/`, `.env`); chạy CI
-   GitHub (3.11/3.12) vì Windows `.venv` là Python 3.14.
+1. ~~Commit/push Phase 5~~ — xong `bcbc53b`, CI success.
 2. Quyết định cho Phase 6: host/domain triển khai (local private demo trước), và có chạy final suite trên
    test/OOD ngay khi serving xong hay không (chạy một lần, không thích nghi theo kết quả).
 3. Nếu muốn claim xác nhận/release mạnh hơn: thêm human spot-check thật cho OOD (§7.5), không bắt buộc cho G5.
@@ -146,7 +145,9 @@ dev_select (rule phát triển từ chính lỗi v1); target local coverage ≥7
 - `configs/ood/reference_ood_v2.json` được đánh dấu `-text` trong `.gitattributes`: SHA `df415380…` (bytes CRLF)
   đã bind vào artifacts OOD v2, nên git phải giữ nguyên bytes để clone mới replay đúng hash. Các config
   Phase 5 khác là LF, không đổi khi commit.
-- Chưa có GitHub CI cho thay đổi Phase 5; không stage/commit/push (owner tự làm).
+- Owner push thẳng `main` commit `bcbc53b` (30/11/2026); GitHub CI `foundation-ci` run 46429409250 **success**
+  (3.11/3.12). Nhánh remote `phase4-offline`/`phase5-offline` đã xóa, lưu bằng tag `archive/phase4-offline`
+  (`2fa55cd`) và `archive/phase5-offline` (`c2540fd`).
 
 G4 artifacts, Phase3 checkpoints, frozen split và PROJECT_OVERVIEW bất biến. AI OOD spot-check không là
 human gold. Lịch sử trước: [STATUS_HISTORY](STATUS_HISTORY.md).
