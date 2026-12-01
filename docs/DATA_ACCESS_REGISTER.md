@@ -1,6 +1,6 @@
 # Sổ truy cập dữ liệu và quyền sử dụng
 
-Ngày cập nhật vận hành: **30/11/2026** (ADR-P5-004/006/007); nguồn quyền công khai rà soát ngày 02/11/2026. Đây là bằng chứng vận hành theo [DATA_GOVERNANCE](DATA_GOVERNANCE.md), không thay thế các điều kiện nguồn. Chủ dự án hiện đã **cho phép cài WSL2/Ubuntu, môi trường ML/OCR riêng và tải ảnh/weights cho pilot local**. Quyền local ban đầu không cấp external/public. **Bổ sung Phase 2:** ngày 02/11/2026 chủ dự án xác nhận đã kiểm quyền dữ liệu/terms/retention và duyệt benchmark OpenAI API cho đúng 150 ảnh/511 request keys, cap 20 USD; xem [protocol](PHASE2_WORKFLOW.md). Đây là owner attestation; không mở quyền training export, Batch upload hoặc public. Grant cụ thể ở `artifacts/phase2/approval.json`, ignored. Campaign đã hoàn tất 511 calls, 6,080008 USD theo usage; G2 đạt, không mở rộng grant.
+Ngày cập nhật vận hành: **01/12/2026** (ADR-P5-004/006/007, ADR-P6-001/003/004); nguồn quyền công khai rà soát ngày 02/11/2026. Đây là bằng chứng vận hành theo [DATA_GOVERNANCE](DATA_GOVERNANCE.md), không thay thế các điều kiện nguồn. Chủ dự án hiện đã **cho phép cài WSL2/Ubuntu, môi trường ML/OCR riêng và tải ảnh/weights cho pilot local**. Quyền local ban đầu không cấp external/public. **Bổ sung Phase 2:** ngày 02/11/2026 chủ dự án xác nhận đã kiểm quyền dữ liệu/terms/retention và duyệt benchmark OpenAI API cho đúng 150 ảnh/511 request keys, cap 20 USD; xem [protocol](PHASE2_WORKFLOW.md). Đây là owner attestation; không mở quyền training export, Batch upload hoặc public. Grant cụ thể ở `artifacts/phase2/approval.json`, ignored. Campaign đã hoàn tất 511 calls, 6,080008 USD theo usage; G2 đạt, không mở rộng grant.
 
 Cập nhật hiện hành: ReceiptVQA 9.500 ảnh và frozen containment giữ nguyên. Phase4 local đã dùng grants bind đúng train_fit/audit_holdout cho teacher output; OCR/silver provenance, owner training approval, human review100/100 và G4 đã replay thành công. Không mở quyền external/public; API training export Phase2 vẫn false. **ADR-P5-004 (30/11/2026):** key OpenAI hết hạn và bị xóa; v1 không gửi dữ liệu tới provider nào. Fallback Qwen3-VL-8B-Instruct `0c351dd` tải public, Apache-2.0 theo model card, chạy local; không cần quyền `may_external_process`. OOD Commons seed không dùng train/tuning/final confirmatory evaluation. [STATUS](STATUS.md) · [Phase4 results](PHASE4_RESULTS.md) · [OOD card](data/COMMONS_OOD_SEED_V1.md).
 
@@ -51,7 +51,13 @@ Mốc xem xét: **15/11/2026**, không tự tạo lịch chạy. Nếu ReceiptVQ
 
 ## 4. Code license và phát hành
 
-**Đề xuất Phase 0: MIT cho code tự viết**, chưa áp dụng và chưa tạo `LICENSE` ở root. Chủ dự án chốt trước public release; giữ license/notices của dependency và code bên thứ ba riêng. Code license không cấp lại quyền ReceiptVQA/weights/teacher outputs. Giai đoạn hiện tại chỉ phát triển local; không push, public hosting hoặc công bố dữ liệu.
+**Đề xuất Phase 0: MIT cho code tự viết**, chưa áp dụng và chưa tạo `LICENSE` ở root. Chủ dự án chốt trước public release; giữ license/notices của dependency và code bên thứ ba riêng. Code license không cấp lại quyền ReceiptVQA/weights/teacher outputs. Giai đoạn hiện tại chỉ phát triển local; chưa public hosting hoặc công bố dữ liệu.
+
+**ADR-P6-001 (01/12/2026, kế hoạch Phase 6):** demo công khai phi thương mại chạy inference trên PC chủ dự án; adapter phái sinh ReceiptVQA (CC BY-NC-SA 4.0) không rời PC, không phân phối. Web client tĩnh trên Cloudflare Pages/GitHub Pages chỉ chứa code client và kết quả lưu sẵn trên ảnh tổng hợp mới; không chứa ảnh/QA ReceiptVQA, CORD, SROIE. Public repo và code license vẫn là quyết định riêng của owner.
+
+**ADR-P6-003 (01/12/2026):** gold Track B là 201 hóa đơn tổng hợp mới, do renderer của dự án sinh từ seed đăng ký trước. Bộ này đã dedup với ReceiptVQA và OOD v2, không chứa dữ liệu bên thứ ba. Ảnh và nhãn nằm trong `artifacts/phase6/` (ignored).
+
+**ADR-P6-004 (01/12/2026):** ReceiptVQA test chỉ mở cho final suite đã đăng ký trước. Câu hỏi test được đọc sau khi owner cấp `grant.json` cho đúng SHA plan G5, qua `_read_final_test`; `_read_split` vẫn từ chối test. Gold test và reference OOD chỉ đọc sau `seal`. Mỗi run có đúng một grant, và một run có thể chạy thành nhiều phiên. Không mở quyền external, training hay public cho test.
 
 Trước mọi lần đổi mục đích sử dụng: cập nhật bằng chứng nguồn, người quyết định, ngày, phạm vi và artifact bị ảnh hưởng. Đọc secret hay gửi email tác giả không thuộc quy trình này.
 

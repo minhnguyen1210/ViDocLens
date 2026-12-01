@@ -1,14 +1,18 @@
 schema_version: '1.0'
-stage: foundation
-default_mode: local
-# Modes: local (student only), cascade (student + local fallback teacher). ADR-P5-004:
-# no external provider in v1, so nothing is sent off the host.
-external_enabled: false
+# Human-readable summary of the Phase 6 serving settings (ADR-P6-002/003). No code reads
+# this file: the values below mirror src/vidoclens/serving/api.py, the routing freeze
+# (artifacts/phase5/routing_freeze_v1) and the environment variables in .env.example.
+stage: phase6_serving_local
+default_mode: cascade        # cascade = student + local fallback; local = student only
+external_enabled: false      # ADR-P5-004: no external provider in v1
 max_upload_bytes: 10485760
 max_image_pixels: 20000000
 max_question_characters: 1000
 gpu_concurrency: 1
-request_timeout_seconds: 45
-queue_capacity: 4
-# Future target settings. Scaffold limits live in serving/api.py and are tested.
-# Queue, GPU scheduling, auth, retention and inference arrive in Phase 6.
+queue_capacity: 4            # 1 running + 4 waiting, then 429
+request_timeout_seconds: 45  # from the routing freeze; expired requests abstain
+rate_limit_per_minute: 12    # VIDOCLENS_RATE_LIMIT_PER_MINUTE
+access_code: sha256_in_env   # VIDOCLENS_ACCESS_CODE_SHA256, never the code itself
+cors_origins: env_allowlist  # VIDOCLENS_CORS_ORIGINS, empty by default
+# Public demo (ADR-P6-001): static web/ on Pages + this API on the owner's PC through
+# Tailscale Funnel on a schedule, not 24/7. GPU compose and proxy are not written yet.

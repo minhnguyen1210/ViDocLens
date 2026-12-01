@@ -1,8 +1,8 @@
 # Runbook triển khai
 
-**Hiện trạng:** serving vẫn ở nền móng; Phase 5 đã khóa verifier/fallback/routing (G5, [kết quả](../PHASE5_RESULTS.md)) để Phase 6 nạp vào API mà không sửa các file thuộc implementation hash. Docker CPU scaffold chỉ chứng minh có thể khởi động web/API; `/health/live` thành công không chứng minh OCR/student hoạt động. `/health/ready` phải trả `503` khi chưa cấu hình và load model. Chưa có triển khai GPU production được xác nhận.
+**Hiện trạng (01/12/2026, ADR-P6-002):** API đã nạp pipeline thật trên PC/WSL khi đặt `VIDOCLENS_SERVING_ROOT` và `VIDOCLENS_OCR_PYTHON` (lệnh chạy ở [STATUS](../STATUS.md)); smoke GPU/API đã đạt; web client `web/` đã kiểm local; Docker/toolkit/Tailscale đã cài trong WSL, chưa có image GPU, chưa bật Funnel. Phase 5 đã khóa verifier/fallback/routing (G5, [kết quả](../PHASE5_RESULTS.md)) và Phase 6 nạp chúng mà không sửa các file thuộc implementation hash. Docker CPU scaffold chỉ chứng minh có thể khởi động web/API; `/health/live` thành công không chứng minh OCR/student hoạt động. `/health/ready` phải trả `503` khi chưa cấu hình và load model. Chưa có triển khai GPU production được xác nhận.
 
-Đích Phase 6: một host Linux GPU hoặc môi trường tương thích đã kiểm chứng, một worker giữ model trên RTX 3060 12GB, FastAPI và demo Gradio, reverse proxy TLS khi truy cập qua mạng. Cấu hình và tiêu chí cuối theo [SOURCE_OF_TRUTH.md](../../SOURCE_OF_TRUTH.md).
+Đích Phase 6 (ADR-P6-001, SOT §20.5): PC chủ dự án (Windows 11 + WSL2 Ubuntu, RTX 3060 12GB) chạy Docker Compose GPU gồm `api` (một worker giữ student + fallback local), `ocr` (CPU, lock riêng) và reverse proxy local; đưa ra ngoài bằng Tailscale Funnel (HTTPS `*.ts.net`) theo khung giờ owner chọn, không 24/7. Link cố định là web client tĩnh trên Cloudflare Pages hoặc GitHub Pages; Gradio chỉ là client local tùy chọn. Cấu hình và tiêu chí cuối theo [SOURCE_OF_TRUTH.md](../../SOURCE_OF_TRUTH.md). Lệnh cụ thể chỉ được thêm sau khi image/compose thật đã smoke trên PC.
 
 ## Chuẩn bị release
 
@@ -19,6 +19,20 @@ Kiểm tra GPU/driver/runtime/container compatibility bằng bài smoke thực; 
 Chạy service bằng user không đặc quyền. Mount model read-only, cache/data vào volume riêng có quyền tối thiểu; tách secrets khỏi repo/image. Giữ API và demo ở loopback/private network; chỉ reverse proxy được tiếp xúc internet. Bật TLS, xác thực, giới hạn request/rate và upload limit theo hợp đồng. Không bật auto-reload hoặc nhiều web workers cùng load GPU model.
 
 Demo dùng API server qua backend. ADR-P5-004 (30/11/2026): không có provider external; mode `cascade` dùng fallback local trên cùng GPU, request đòi external bị từ chối.
+
+## Runtime trên PC (ADR-P6-003)
+
+Trong WSL Ubuntu: Docker Engine theo hướng dẫn chính thức của Docker cho Ubuntu, NVIDIA Container Toolkit theo hướng dẫn của NVIDIA (không cài driver Linux; driver Windows giữ nguyên), rồi kiểm `docker run --rm --gpus all` với image CUDA. Script `infra/scripts/install_wsl_runtime.sh` làm các bước này. Từ Windows chạy không cần mật khẩu: `wsl -d Ubuntu-24.04 -u root -- env VIDOCLENS_USER=vidoclens bash infra/scripts/install_wsl_runtime.sh`. Đã cài ngày 01/12/2026: Docker 29.10.1, toolkit 1.20.2, Tailscale 1.104.7.
+
+Tailscale: owner tự đăng nhập bằng tài khoản của mình. Chạy `wsl -d Ubuntu-24.04 -u root tailscale up`, mở link in ra trong trình duyệt, rồi bật HTTPS và Funnel trong admin console. Assistant không gõ mật khẩu và không đăng nhập thay owner. Trạng thái 01/12/2026: đã đăng nhập, máy online với tên `vidoclens.tailc14637.ts.net`; HTTPS Certificates đã bật; policy có `"nodeAttrs": [{"target": ["autogroup:member"], "attr": ["funnel"]}]`; chưa có cấu hình serve/Funnel nào được bật.
+
+Tài khoản WSL `vidoclens` hiện bị khóa mật khẩu và không thuộc nhóm sudo, nên `sudo` luôn báo sai. Nếu owner muốn dùng sudo, chạy từ PowerShell `wsl -d Ubuntu-24.04 -u root passwd vidoclens` (tự gõ mật khẩu mới hai lần), rồi chạy `wsl -d Ubuntu-24.04 -u root usermod -aG sudo vidoclens`.
+
+Mã truy cập: owner tự chọn chuỗi, chỉ đặt SHA-256 của nó vào `.env` (`VIDOCLENS_ACCESS_CODE_SHA256`, tính bằng `python -c "import hashlib,getpass;print(hashlib.sha256(getpass.getpass().encode()).hexdigest())"`), kèm `VIDOCLENS_CORS_ORIGINS` = origin của Pages và `VIDOCLENS_DISABLE_DOCS=1`. Web client: đặt `apiBase` trong `web/config.js` là URL `*.ts.net`.
+
+## Mở và đóng demo công khai (ADR-P6-001)
+
+Trước khi mở Funnel: không có job train/eval GPU đang chạy; compose đã lên, `/health/ready` trả 200 sau warmup; mã truy cập (chỉ hash trong `.env` local) và CORS origin của web client đã cấu hình; `/docs` không đi qua Funnel. Smoke qua đúng URL `*.ts.net` và web client tĩnh thật: request hợp lệ, sai mã truy cập, origin lạ, ảnh quá lớn, quá tải (429). Đóng demo: tắt Funnel trước, drain request, rồi dừng compose; kiểm tra web client chuyển sang trạng thái offline. Ghi khung giờ mở, release ID và kết quả smoke. Tài khoản Tailscale/Pages do owner tạo; owner tự push mã nguồn web client.
 
 ## Trình tự đưa bản mới vào sử dụng
 
@@ -41,4 +55,4 @@ Theo dõi liveness/readiness, latency p50/p95, queue depth, error/abstention/fal
 
 Khi schema/quality/runtime gate thất bại, ngừng nhận request mới, cho request đang chạy kết thúc hoặc timeout có kiểm soát, dừng candidate rồi nạp lại bundle cũ. Warm-up và kiểm tra readiness trước khi mở lại proxy. Release đầu chưa có bản cũ thì quay về maintenance state. Rollback nguyên bundle; không ghép adapter cũ với processor mới. Cache namespaced theo version, database migration phải tương thích rollback hoặc có kế hoạch restore đã thử.
 
-Deployment chỉ hoàn tất khi có URL/môi trường truy cập thực, commit/digest/manifest, log smoke, kiểm tra quyền truy cập và bằng chứng rollback. Docker build thành công trên laptop chưa phải deployment hoàn tất.
+Deployment chỉ hoàn tất khi có URL/môi trường truy cập thực, commit/digest/manifest, log smoke, kiểm tra quyền truy cập và bằng chứng rollback. Docker build thành công trên laptop chưa phải deployment hoàn tất. Với ADR-P6-001, trạng thái đúng là "public demo theo khung giờ, không 24/7".

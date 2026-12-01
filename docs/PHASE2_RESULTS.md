@@ -1,5 +1,7 @@
 # Kết quả Phase 2
 
+> **Lịch sử, ADR-P5-004 (30/11/2026):** key OpenAI đã hết hạn và bị xóa khỏi `.env`; v1 không gọi provider external. Các số dưới đây là kết quả benchmark API lịch sử, chỉ còn tái kiểm được bằng replay cache.
+
 **G2 đạt ngày 03/11/2026 (Asia/Saigon).** Pilot và bốn baseline đã chạy API thật; metrics, chi phí, cache replay và role freeze có evidence. SOT v1.10 / ADR-023–025. [STATUS](STATUS.md) · [workflow/lệnh tái kiểm](PHASE2_WORKFLOW.md).
 
 ## Phạm vi và tính toàn vẹn

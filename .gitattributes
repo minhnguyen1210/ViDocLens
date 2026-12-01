@@ -10,3 +10,6 @@
 # Hash-bound registration written with CRLF; its SHA-256 (df415380...) is bound into OOD v2 artifacts.
 # Keep bytes exact so a fresh checkout replays the same hash (ADR-P5-007).
 configs/ood/reference_ood_v2.json -text
+# KIE Track B registration written with CRLF; its SHA-256 (6d4c031b...) is bound into
+# artifacts/phase6/kie_* (ADR-P6-003). Keep bytes exact.
+configs/kie/synthetic_kie_v1.json -text

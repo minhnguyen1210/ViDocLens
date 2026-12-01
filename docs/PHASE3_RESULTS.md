@@ -1,6 +1,6 @@
 # Phase 3 — kết quả student gold-only
 
-**G3 đạt local ngày 03/11/2026.** Toàn bộ training và evaluation đã hoàn tất, raw metrics được replay và audit bằng evidence thật. [Gate report local](../artifacts/phase3/g3_report_v1.json) · [STATUS](STATUS.md) · [workflow](PHASE3_WORKFLOW.md). Chưa commit/push, chưa có CI mới hoặc release; serving chưa tích hợp.
+**G3 đạt local ngày 03/11/2026.** Toàn bộ training và evaluation đã hoàn tất, raw metrics được replay và audit bằng evidence thật. [Gate report local](../artifacts/phase3/g3_report_v1.json) · [STATUS](STATUS.md) · [workflow](PHASE3_WORKFLOW.md). Tại mốc này chưa commit/push; sau đó owner push `0060c32`. Chưa có release; serving dùng student Phase 4 (ADR-P6-002).
 
 ## Protocol và dữ liệu
 

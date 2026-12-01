@@ -1,0 +1,176 @@
+{
+  "protocol": "synthetic_kie_registration_v1",
+  "version": 1,
+  "adr": "ADR-P6-003",
+  "registered_before_model_evaluation": true,
+  "test_or_ood_tuning_allowed": false,
+  "design_basis": "Track B gold (SOT §16.2) needs field labels on rights-clear images that are group-disjoint from training and from VQA test/OOD. The project renderer draws seller name, address, date and total itself, so its drawn text and warped glyph boxes are the reference. Rendered with a new seed, deduplicated against ReceiptVQA and the reference OOD v2 synthetic slice. Labels are synthetic, not human-annotated real receipts.",
+  "seed": 20261201,
+  "documents_rendered": 240,
+  "generator_parameters": {
+    "generator": "synth_receipt_v1",
+    "capture_mix": {
+      "clean": 0.2,
+      "scan": 0.3,
+      "photo": 0.5
+    },
+    "paper_mix": {
+      "58mm": 0.35,
+      "80mm": 0.45,
+      "A4": 0.2
+    },
+    "categories": [
+      "cafe",
+      "tap_hoa",
+      "sieu_thi_mini",
+      "nha_hang",
+      "quan_an",
+      "xang_dau",
+      "nha_thuoc",
+      "dien_may",
+      "tiem_banh",
+      "thoi_trang"
+    ],
+    "a4_category": "hoa_don_gtgt",
+    "legibility": {
+      "min_box_height_px": 12,
+      "min_contrast": 60,
+      "max_clipped_fraction": 0.05
+    },
+    "photo_long_side_px": [
+      1500,
+      2100
+    ],
+    "font_dir": "C:/Windows/Fonts",
+    "font_license_note": "Microsoft system fonts on the generation host, used only to render pixels; files are not redistributed. Release of rendered images needs a font-license review.",
+    "fonts": {
+      "arial": {
+        "regular": [
+          "arial.ttf",
+          "edfbd22a3d088fc2f5d7c79b8c9c732df6dc878a60f0a80be0f92a3c7a634404"
+        ],
+        "bold": [
+          "arialbd.ttf",
+          "4d59199834e7439c67ea4949407639961060b21b173833f566eb60ac6fd8f5af"
+        ]
+      },
+      "times": {
+        "regular": [
+          "times.ttf",
+          "0bf1b21b27b370039b60eca23d532c3fe3fb308750d8f13816db70a6cb666804"
+        ],
+        "bold": [
+          "timesbd.ttf",
+          "cb8f85dedb0ab01792baad20da28d26773485ac9c21e112bb5c511a8b2001eee"
+        ]
+      },
+      "courier": {
+        "regular": [
+          "cour.ttf",
+          "e4a66a0259718d0c8f4b6e14319b4803ced45afbddf3abba8b8c3e2006856206"
+        ],
+        "bold": [
+          "courbd.ttf",
+          "11e629cef937cd08f942aa1bd994a71302dbe2819c72c6d4c183a623acbb421a"
+        ]
+      },
+      "consolas": {
+        "regular": [
+          "consola.ttf",
+          "cf00b507b3286870cc5064ebd0633c303f70b491a4af25eec2d32df413db0179"
+        ],
+        "bold": [
+          "consolab.ttf",
+          "7e8de70c92a891722bd3fbd623db005caab2bfe267e5dab5be46b95a44e0c7f1"
+        ]
+      },
+      "tahoma": {
+        "regular": [
+          "tahoma.ttf",
+          "9af03d4ad44a3b413d92f7de48b94aa7cc8a1471a75d498406eae837f62ee1d1"
+        ],
+        "bold": [
+          "tahomabd.ttf",
+          "b16ed1a15e0cabea8d41d9f8899c253cd61ac466af5e3980d02bd0cf311c2267"
+        ]
+      },
+      "segoe": {
+        "regular": [
+          "segoeui.ttf",
+          "704eada12961a27fd271f7d3b09e2066520e758390c1776744eff430fee30f6e"
+        ],
+        "bold": [
+          "segoeuib.ttf",
+          "b169e636719880976a97e94e3b1cb3dbe5f4a38eabc037bf9f2a9165154c3ad2"
+        ]
+      },
+      "calibri": {
+        "regular": [
+          "calibri.ttf",
+          "57e93ff143572bcc092c1f56202d43ddc07bb119aa104c6d7af163470fb551f6"
+        ],
+        "bold": [
+          "calibrib.ttf",
+          "0a8296747536ead27d5f48f67e911cc3b207742b3f704e66995251d12fd422e5"
+        ]
+      },
+      "verdana": {
+        "regular": [
+          "verdana.ttf",
+          "6a8481fe107ee547893c018b13dba291c2020bec3de5da6525d9ac09f6bc2105"
+        ],
+        "bold": [
+          "verdanab.ttf",
+          "f3245f5f38f61bd1ceefb0f1338a5b88a21e6220832c2f43a38bbc7e1547c36f"
+        ]
+      }
+    },
+    "privacy": "fictitious merchants, streets and people; phone digits partly masked; no question asks for phone or tax code"
+  },
+  "fields": {
+    "seller_name": {
+      "renderer_field": "merchant",
+      "question": "Tên cửa hàng hoặc đơn vị bán in trên hóa đơn là gì?"
+    },
+    "seller_address": {
+      "renderer_field": "address",
+      "question": "Địa chỉ của cửa hàng là gì?"
+    },
+    "timestamp": {
+      "renderer_field": "date",
+      "question": "Hóa đơn được xuất vào ngày nào?",
+      "scope": "date only in v1; printed time is not scored"
+    },
+    "total_amount": {
+      "renderer_field": "total",
+      "question": "Tổng số tiền khách phải thanh toán là bao nhiêu?"
+    }
+  },
+  "reference_rules": {
+    "raw": "renderer spans of the field joined by one space in reading order; total also accepts the value without the currency suffix (same rule as reference OOD slice A)",
+    "normalized": {
+      "total_amount": "renderer integer value as decimal string",
+      "timestamp": "ISO date YYYY-MM-DD from the renderer datetime",
+      "seller_name": null,
+      "seller_address": null
+    },
+    "document_inclusion": "a rendered document is kept only if all four fields are printed, not overflowed and every field box passes the legibility rule; excluded documents are counted, never repaired",
+    "dedup": "vidoclens.data.ood_seed.candidate_reasons thresholds against every ReceiptVQA protected image and every OOD v2 synthetic slice image; any edge removes the KIE document"
+  },
+  "normalization_rules": {
+    "total_amount": "strip currency tokens (đ, ₫, VND, VNĐ, đồng) and spaces; plain digits -> integer; digit groups of exactly 3 with one consistent separator -> integer only if there are at least two groups or an explicit VND/đ/₫ token; otherwise null (ambiguous thousand/decimal, SOT §16.1)",
+    "timestamp": "dd/mm/yyyy, dd-mm-yyyy, dd.mm.yyyy or yyyy-mm-dd with a valid calendar date -> ISO date; two-digit years and anything else -> null; no timezone or system date is filled in"
+  },
+  "metrics": {
+    "primary": "per-field strict NFC exact match of the raw answer against any reference alternative, unanswered counted as wrong (denominator = all kept documents)",
+    "secondary": [
+      "per-field coverage",
+      "per-field selective exact (answered only)",
+      "per-field normalized exact for total_amount and timestamp",
+      "document exact (all four raw fields correct)",
+      "evidence present for every answered field"
+    ],
+    "mode": "cascade (ADR-P6-003 default) with the frozen G5 pipeline; one run, no prompt/threshold/question change after seeing results"
+  },
+  "limitations": "Synthetic Vietnamese receipts only; renderer fonts/layouts may be easier or harder than real photos; no human KIE gold; field questions are fixed text, not tuned."
+}

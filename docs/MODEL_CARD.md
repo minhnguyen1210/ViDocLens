@@ -1,4 +1,4 @@
-# Model card — ViDocLens gold-only student (Phase 3)
+# Model card — ViDocLens student (Phase 3–6)
 
 
 **Bản nháp nghiên cứu local, chưa phát hành.** **G3 đạt9/9 tiêu chí local**: smoke52/resume/reload với adapter diff0 và gold-only baseline đủ ba seed. Hiện trạng và số kiểm chứng ở [STATUS](STATUS.md); protocol ở [workflow Phase 3](PHASE3_WORKFLOW.md). Các checkpoint smoke không phải model để triển khai.
@@ -20,8 +20,8 @@
 | Input budget | Pixel cap262144, context2048, output128; không truncate input, raw prediction giữ nguyên |
 | Primary budget | Ba seed17/42/2026; mỗi seed một epoch/191 updates; microbatch1/accumulation16, batch cuối13; AdamW1e-4/wd0.01, cosine/warmup6 updates, clip1.0 |
 | Environment | [ML hash lock](../infra/requirements/phase0-ml-linux-py311.lock); [environment evidence](../artifacts/phase3/environment_v2.json) khớp71/71 packages |
-| Code provenance | Local branch `codex/phase3-student-training`, base`d13360e`, uncommitted; run source snapshots và checks code hashes. Không giả lập commit/release ID |
-| Verifier/router/serving | Chưa tích hợp; `inference_ready=false` |
+| Code provenance | Phase 3 push ở commit `0060c32`; run source snapshots và checks code hashes. Chưa có release ID |
+| Verifier/router/serving | Bảng trên là L2 gold-only. Serving (ADR-P6-002) dùng P2 seed42 step191 của Phase 4 (cùng base/profile), verifier v2, routing 1.0, fallback 8B; xem mục Phase 4–6 |
 
 ## Đánh giá và lựa chọn
 
@@ -42,7 +42,7 @@ Ba seed train191 updates/3.053 unique QA mỗi seed, training peak reserved3,300
 
 Feasibility hiện đo trên dữ liệu thật có max train sequence462 và target105 token; context ceiling2048 là giới hạn cấu hình, chưa là kiểm thử VRAM worst-case ở mọi chuỗi2048.
 
-## Thành phần Phase 4–5 (pipeline đã khóa, chưa phát hành)
+## Thành phần Phase 4–6 (pipeline đã khóa, chưa phát hành)
 
 Phase 4 thêm student P1/P2 cùng ngân sách; Phase 5 dùng **P2 seed42 step191** làm student đại diện
 (định trước, không chọn seed tốt nhất), verifier v2 `open-tau-010`, fallback teacher local
@@ -52,9 +52,14 @@ selective EM 67,94%; student local không cải thiện EM nên target routing k
 để chọn, không phải test/OOD. Chi tiết: [Phase 5 results](PHASE5_RESULTS.md), [Phase 4 results](PHASE4_RESULTS.md).
 Weights 8B có license Apache-2.0 theo model card; chưa kiểm tra quyền phát hành bundle.
 
+Phase 6 (ADR-P6-002) nạp đúng các freeze này vào API local trên PC/WSL: smoke 30 QA dev_calibrate khớp
+30/30 OCR/student/fallback/routing, VRAM 9,13 GiB khi nạp cả hai model, p50/p95 11,5/14,8 s. Track B
+trên 201 hóa đơn tổng hợp: exact ngày 90,0%, tổng tiền 53,7%, tên 28,9%, địa chỉ 0,5%
+([data card](data/KIE_SYNTHETIC_V1.md)). Final suite trên test/OOD chưa chạy.
+
 ## Intended use và giới hạn
 
-Nghiên cứu hỏi đáp ảnh biên lai tiếng Việt, input một ảnh/một câu hỏi. Chưa xác nhận trích xuất KIE, tài liệu nhiều trang, OOD đầy đủ, hệ thống từ chối hoặc xác minh numeric. Ảnh bị resize theo pixel budget; chữ nhỏ, mờ hoặc nhiều trường gần nhau có thể gây lỗi. Không có OCR/verifier sửa output. Cap128 có thể cắt đáp án dài; report phải giữ số lượt chạm cap và toàn bộ denominator.
+Nghiên cứu hỏi đáp ảnh biên lai tiếng Việt, input một ảnh/một câu hỏi. Chưa có kết quả test/OOD; KIE chỉ đo trên dữ liệu tổng hợp; không hỗ trợ tài liệu nhiều trang. Ảnh bị resize theo pixel budget; chữ nhỏ, mờ hoặc nhiều trường gần nhau có thể gây lỗi. Student đứng riêng không có OCR/verifier; trong serving, verifier chỉ chấp nhận hoặc từ chối, không fuzzy sửa chữ số. Cap128 có thể cắt đáp án dài; report phải giữ số lượt chạm cap và toàn bộ denominator.
 
 ## Cách nạp và tái lập
 
@@ -66,4 +71,4 @@ Dữ liệu pretraining của base chưa được dự án audit độc lập; v
 
 ## Phát hành
 
-Chưa tạo release, upload model hoặc phục vụ API. Dữ liệu, ảnh, predictions/gold, optimizer state và checkpoint chỉ local/ignored. Release về sau cần quyền dữ liệu/adapter, compatibility/regression và rollback bundle; train thành công không tự cấp quyền phát hành. Chủ dự án tự commit/push source code thủ công.
+Chưa tạo release hay upload model; API chỉ chạy local trên PC của chủ dự án, chưa mở công khai. Dữ liệu, ảnh, predictions/gold, optimizer state và checkpoint chỉ local/ignored. Release về sau cần quyền dữ liệu/adapter, compatibility/regression và rollback bundle; train thành công không tự cấp quyền phát hành. Chủ dự án tự commit/push source code thủ công.

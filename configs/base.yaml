@@ -1,6 +1,6 @@
 schema_version: '1.0'
 project: vidoclens
-stage: foundation
+stage: phase6
 seed: 42
 paths:
   raw: data/raw
@@ -11,4 +11,4 @@ paths:
   runs: artifacts/runs
   models: artifacts/models
   reports: reports
-# These are planning defaults. No research pipeline consumes this file yet.
+# Planning summary only; no code reads this file. Runs use the JSON configs registered per phase.

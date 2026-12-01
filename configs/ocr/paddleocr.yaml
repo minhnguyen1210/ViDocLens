@@ -1,6 +1,6 @@
 schema_version: '1.0'
 engine: paddleocr
-status: pilot_100_measured_human_review_pending
+status: frozen_for_calibration_and_serving   # settings in src/vidoclens/ocr/paddle.py
 language: vi
 recognizer_candidate: latin_PP-OCRv5_mobile_rec
 engine_version: 3.2.0
@@ -13,5 +13,6 @@ cache_requires: [document_id, raw_image_sha256, canonical_pixel_sha256, preproce
 quality_profile: artifacts/phase1/ocr_quality_v1/profile.json
 quality_report: artifacts/phase1/r1_oracle_v1/report.json
 human_review_complete: false
-# Actual CPU pilot: 100 images, 4587 spans. Orientation is disabled; sideways
-# receipts and Vietnamese diacritics remain known limitations. Not a release gate.
+# Summary only; no code reads this file. Phase 1 pilot: 100 images, 4587 spans. The same
+# settings were frozen for dev_calibrate (Phase 5) and serving (preprocessing hash checked).
+# Orientation is disabled; sideways receipts and diacritics remain known limitations.

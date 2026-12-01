@@ -1,0 +1,330 @@
+{
+  "$defs": {
+    "Box": {
+      "additionalProperties": false,
+      "properties": {
+        "x0": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X0",
+          "type": "number"
+        },
+        "y0": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y0",
+          "type": "number"
+        },
+        "x1": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X1",
+          "type": "number"
+        },
+        "y1": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y1",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x0",
+        "y0",
+        "x1",
+        "y1"
+      ],
+      "title": "Box",
+      "type": "object"
+    },
+    "KieCurrency": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "const": "VND",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "const": "explicit_symbol",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        }
+      },
+      "title": "KieCurrency",
+      "type": "object"
+    },
+    "KieField": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "answered",
+            "abstained"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "raw": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raw"
+        },
+        "normalized": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Normalized"
+        },
+        "source": {
+          "default": "none",
+          "enum": [
+            "student",
+            "teacher",
+            "none"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "evidence": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ServingEvidence"
+          },
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "reason"
+      ],
+      "title": "KieField",
+      "type": "object"
+    },
+    "ServingEvidence": {
+      "additionalProperties": false,
+      "description": "OCR evidence for one answer part; boxes are normalized in the EXIF-corrected RGB image.",
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "boxes": {
+          "items": {
+            "$ref": "#/$defs/Box"
+          },
+          "minItems": 1,
+          "title": "Boxes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "boxes"
+      ],
+      "title": "ServingEvidence",
+      "type": "object"
+    },
+    "ServingIdentity": {
+      "additionalProperties": false,
+      "description": "Every frozen input that changes an online answer; reported with each response.",
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "student_bundle_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Student Bundle Sha256",
+          "type": "string"
+        },
+        "verifier_profile_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Verifier Profile Sha256",
+          "type": "string"
+        },
+        "routing_policy_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Routing Policy Sha256",
+          "type": "string"
+        },
+        "fallback_profile_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Fallback Profile Sha256",
+          "type": "string"
+        },
+        "ocr_preprocessing_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Ocr Preprocessing Sha256",
+          "type": "string"
+        },
+        "fixture_only": {
+          "title": "Fixture Only",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "student_bundle_sha256",
+        "verifier_profile_sha256",
+        "routing_policy_sha256",
+        "fallback_profile_sha256",
+        "ocr_preprocessing_sha256",
+        "fixture_only"
+      ],
+      "title": "ServingIdentity",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "protocol": {
+      "const": "vidoclens_kie_response_v1",
+      "default": "vidoclens_kie_response_v1",
+      "title": "Protocol",
+      "type": "string"
+    },
+    "request_id": {
+      "minLength": 1,
+      "title": "Request Id",
+      "type": "string"
+    },
+    "mode": {
+      "enum": [
+        "local",
+        "cascade"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "complete",
+        "partial",
+        "abstained"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "fields": {
+      "additionalProperties": {
+        "$ref": "#/$defs/KieField"
+      },
+      "propertyNames": {
+        "enum": [
+          "seller_name",
+          "seller_address",
+          "timestamp",
+          "total_amount"
+        ]
+      },
+      "title": "Fields",
+      "type": "object"
+    },
+    "currency": {
+      "$ref": "#/$defs/KieCurrency",
+      "default": {
+        "schema_version": "1.0",
+        "value": null,
+        "source": null
+      }
+    },
+    "timezone": {
+      "default": null,
+      "title": "Timezone",
+      "type": "null"
+    },
+    "coordinate_space": {
+      "const": "exif_rgb_normalized",
+      "default": "exif_rgb_normalized",
+      "title": "Coordinate Space",
+      "type": "string"
+    },
+    "external_used": {
+      "const": false,
+      "default": false,
+      "title": "External Used",
+      "type": "boolean"
+    },
+    "identity": {
+      "$ref": "#/$defs/ServingIdentity"
+    },
+    "timings_ms": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "title": "Timings Ms",
+      "type": "object"
+    }
+  },
+  "required": [
+    "request_id",
+    "mode",
+    "status",
+    "fields",
+    "identity"
+  ],
+  "title": "KieResponse",
+  "type": "object"
+}

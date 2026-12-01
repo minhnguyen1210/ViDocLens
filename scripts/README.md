@@ -15,8 +15,10 @@ Create and activate an isolated Python environment first. For the optional statu
 demo install `.[demo]` and run `python app/demo.py` in a second terminal.
 `docker compose up --build` starts the CPU API scaffold;
 `docker compose --profile demo up --build` also starts the status demo.
-Phase 0 has explicit local student/OCR feasibility runners described below.
-Production image ingestion, teacher, train and final evaluation runners remain unimplemented.
+Phase 0 has explicit local student/OCR feasibility runners described below. Later
+phases use Python modules documented in their runbooks: Phase 3 `docs/PHASE3_WORKFLOW.md`,
+Phase 4 `docs/PHASE4_EXECUTION.md`, Phase 5 `docs/PHASE5_PC_WORKFLOW.md`, Phase 6 serving
+in `docs/STATUS.md` and the final suite in `docs/runbooks/FINAL_SUITE.md`.
 Annotation loading and project metrics are implemented as described below.
 The doctor does not load a GPU.
 
@@ -40,7 +42,8 @@ python -m vidoclens.data.receiptvqa --archive data/raw/receiptvqa/ReceiptVQA_ann
 ```
 
 Gold training/evaluation access requires explicit receipt/group assignments and
-uses separate Python APIs. Test access is blocked. Project metrics EM/token F1/ANLS
+uses separate Python APIs. Test access is blocked except through the final-suite
+runner with a verified grant (ADR-P6-004). Project metrics EM/token F1/ANLS
 and qid-aligned aggregation are in `vidoclens.eval.metrics`; no official parity claim.
 See [loader and metrics protocol](../docs/ANNOTATION_LOADER_AND_METRICS.md).
 

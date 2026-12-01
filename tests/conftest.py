@@ -6,12 +6,13 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from vidoclens.serving.api import app
+from vidoclens.serving.api import Policy, create_app
 
 
 @pytest.fixture
 def client():
-    with TestClient(app) as test_client:
+    # Fresh app per test: no shared rate-limit window, no env-configured model or access code.
+    with TestClient(create_app(loader=None, policy=Policy(rate_per_minute=1000))) as test_client:
         yield test_client
 
 

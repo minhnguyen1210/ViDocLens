@@ -42,6 +42,7 @@ from vidoclens.contracts.ingestion import (
     NearDuplicateCandidate,
     SplitDraft,
 )
+from vidoclens.contracts.kie import KieGoldDocument, KieResponse
 from vidoclens.contracts.local_teacher import (
     LocalGeneration,
     LocalGenerationGrant,
@@ -77,6 +78,7 @@ from vidoclens.contracts.phase3 import Phase3Continuation
 from vidoclens.contracts.pilot import Phase0PilotManifest
 from vidoclens.contracts.raw_teacher import RawTeacherConfig, RawTeacherPlan
 from vidoclens.contracts.review import OODAnnotation, TranscriptionReview
+from vidoclens.contracts.serving import ServingEvidence, ServingIdentity, VqaResponse
 from vidoclens.contracts.silver import (
     FilterConfig,
     FilterDecision,
@@ -125,6 +127,11 @@ from vidoclens.contracts.verification import (
 from vidoclens.contracts.verifier_review import VerifierHumanReview, VerifierReviewPacket
 
 MODELS = {
+    "kie_gold_document": KieGoldDocument,
+    "kie_response": KieResponse,
+    "serving_identity": ServingIdentity,
+    "serving_evidence": ServingEvidence,
+    "vqa_response": VqaResponse,
     "verifier_review_packet": VerifierReviewPacket,
     "verifier_human_review": VerifierHumanReview,
     "pipeline_binding": PipelineBinding,

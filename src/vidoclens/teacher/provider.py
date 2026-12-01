@@ -1,4 +1,8 @@
-"""Responses REST adapter. No SDK retries, tools, redirects or network calls on import."""
+"""Responses REST adapter. No SDK retries, tools, redirects or network calls on import.
+
+HISTORICAL (Phase 2 OpenAI benchmark, ADR-023-025). Since ADR-P5-004 (30/11/2026) the
+OpenAI key is retired and v1 has no external provider; kept for cache replay and tests only.
+"""
 
 import json
 from datetime import UTC, datetime

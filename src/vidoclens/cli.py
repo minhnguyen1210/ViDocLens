@@ -27,7 +27,7 @@ def doctor() -> None:
     report = {
         "project": "ViDocLens",
         "version": __version__,
-        "stage": "foundation",
+        "stage": "phase6_serving",
         "python": platform.python_version(),
         "platform": platform.platform(),
         "workspace": str(Path.cwd()),
@@ -38,6 +38,6 @@ def doctor() -> None:
         "docker_cli_found": shutil.which("docker") is not None,
         "nvidia_smi_found": shutil.which("nvidia-smi") is not None,
         "inference_ready": False,
-        "reason": "model_not_configured",
+        "reason": "doctor_does_not_load_models; check GET /health/ready",
     }
     typer.echo(json.dumps(report, indent=2, ensure_ascii=False))

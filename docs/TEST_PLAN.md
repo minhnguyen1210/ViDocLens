@@ -4,7 +4,7 @@
 
 | Gate | Kiểm tra có ý nghĩa | Bằng chứng chấp nhận |
 |---|---|---|
-| Nền móng | Import package; liveness; readiness fail khi chưa load model; inference scaffold trả lỗi tường minh | CI log + HTTP contract, không trả đáp án giả |
+| Nền móng | Import package; liveness; readiness fail khi chưa load model; API trả 503 tường minh khi chưa nạp | CI log + HTTP contract, không trả đáp án giả |
 | Dữ liệu | Corrupt image; duplicate xuyên nguồn/split; QA cùng document; quyền unknown; hidden-label access | Fixture tái hiện lỗi bị chặn trước teacher/training |
 | Metric | NFC; giữ dấu tiếng Việt; ANLS sát ngưỡng; multi-reference; empty/abstention; denominator; numeric ambiguity | Expected outputs tính tay + đối chiếu official scorer khi có |
 | OCR | Rotation, tọa độ sau resize, cache invalidation khi đổi weights/preprocess, OCR failure | Fixture ảnh synthetic hoặc có quyền công bố; provenance đủ |
@@ -13,7 +13,7 @@
 | Filtering | Chuỗi đúng chữ nhưng sai trường; số khác một chữ số; duplicate candidates; OCR không nhận ra đáp án đúng | Filter decisions + reason codes khớp ý nghĩa thiết kế |
 | Verifier/router | Sửa sai thành đúng và đúng thành sai; no external consent; exhausted budget; teacher fail | Trả lời/từ chối đúng policy; không fallback âm thầm |
 | API/Track B | File bytes và MIME, oversized/decompression input, question length, null field, raw/normalized/evidence | Contract + integration fixture, không suy diễn trường thiếu |
-| Deployment | Model readiness, bounded concurrency, GPU OOM, timeout, restart, auth/rate limit, rollback | Smoke/load/rollback log trên host đích |
+| Deployment | Model readiness, bounded concurrency, GPU OOM, timeout, restart, auth/rate limit, rollback; demo công khai (ADR-P6-001): mã truy cập sai, CORS origin lạ, body quá lớn qua proxy, web client offline khi PC tắt | Smoke/load/rollback log trên PC qua URL Funnel thật |
 
 ## Các trường hợp bắt buộc
 
@@ -31,7 +31,7 @@
 
 P1/P2 dùng cùng teacher pool, gold split, student initialization và seed. Có so sánh matched-size và matched-compute; log số mẫu bị lọc và số update. Primary comparison dùng `k=10%` trong `train_fit`; audit holdout không tham gia fit/tuning. Kiểm tra bootstrap resample theo document/duplicate cluster và ghép cặp cùng đơn vị giữa hệ thống.
 
-Trước final test, khóa toàn bộ candidate configurations, thresholds và bảng so sánh dự kiến. Một chiến dịch final test có thể chạy mọi hệ thống/seeds đã đăng ký; không cần hiểu “một lần” là chỉ một model được chạy. Sửa lỗi scorer sau freeze phải ghi protocol amendment và tái chạy đồng đều mọi hệ thống liên quan.
+Trước final test, khóa toàn bộ candidate configurations, thresholds và bảng so sánh dự kiến. Runner Phase 6 (ADR-P6-004) có test fixture cho khóa test/grant/seal, chạy tiếp và chấm câu OOD không trả lời được. Test fixture cũng kiểm phiên `--hours`: dừng giữa hai câu rồi chạy tiếp không làm đổi các dòng kết quả; phiên lệch môi trường bị từ chối; `seal` từ chối log phiên lệch môi trường. Pilot GPU chỉ dùng dev_select. Một chiến dịch final test có thể chạy mọi hệ thống/seeds đã đăng ký; không cần hiểu “một lần” là chỉ một model được chạy. Sửa lỗi scorer sau freeze phải ghi protocol amendment và tái chạy đồng đều mọi hệ thống liên quan.
 
 ## Phân tầng và vận hành CI
 
@@ -136,3 +136,23 @@ submission AI bắt buộc `ai_protocol_sha256`/`blind_readings_sha256` và khô
 giá trị SROIE có chữ cái và giá trị CORD ghép từ/đếm kèm `x`. [test_contracts.py](../tests/unit/test_contracts.py)
 kiểm `Prediction` v1 không có backend/exposure external. G5 audit replay artifacts thật; JUnit
 `failure_tests_v2.xml` (test_cascade, test_api, test_fallback_local) 53/53. Fixtures tổng hợp không là metric.
+
+## Phase 6 serving, Track B và final suite — 01/12/2026
+
+[test_serving.py](../tests/unit/test_serving.py) (17 cases): pipeline bọc `cascade()` đã freeze với engine
+giả: local không gọi fallback, cascade gọi đúng một lượt và verify teacher, lỗi engine/deadline thành
+abstain không lộ chữ, namespace online và EXIF, contract từ chối answer thiếu evidence; API nạp nền,
+lỗi nạp chỉ trả mã, 429 trước inference, mặc định `cascade`, mã truy cập, rate limit, CORS và tắt docs;
+OCR worker/client kiểm identity, thay worker treo, và preprocessing hash bằng hash calibration đã freeze.
+
+[test_kie.py](../tests/unit/test_kie.py) (10 cases): chuẩn hóa tổng tiền/ngày không đoán, tiền tệ chỉ từ ký hiệu
+rõ, câu hỏi chuẩn khớp đăng ký, extract một lượt OCR và tách raw/normalized, trạng thái partial/abstained,
+endpoint `/v1/extract`, renderer tất định, run/score dùng đúng tập đăng ký.
+
+[test_final_suite.py](../tests/unit/test_final_suite.py) (7 cases): test khóa khi chưa có grant, grant duy nhất
+và bind plan, gold chỉ sau seal, chạy tiếp không làm lại, seal/score và phát hiện file bị sửa, namespace OOD,
+phiên `--hours` dừng/tiếp không đổi kết quả, phiên lệch môi trường bị từ chối.
+[test_api.py](../tests/contract/test_api.py) kiểm `/v1/vqa` và `/v1/extract` trả 503 `model_not_ready` khi chưa cấu hình.
+
+Bằng chứng GPU riêng (không phải CI): smoke serving 30/30, pilot final suite dev_select 12 hệ thống × 12 QA
+khớp lịch sử 12/12, pilot chia phiên v3/v4; xem [STATUS](STATUS.md). Fixtures không là metric.

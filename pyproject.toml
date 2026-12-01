@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "vidoclens"
 version = "0.1.0"
-description = "Vietnamese receipt understanding: research and serving foundation"
+description = "Vietnamese receipt understanding: verified distillation research and local serving"
 requires-python = ">=3.11,<3.15"
 dependencies = ["pydantic>=2.10,<3", "typer>=0.15,<1"]
 

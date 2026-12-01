@@ -1,0 +1,53 @@
+{
+  "protocol": "final_suite_runner_registration_v1",
+  "adr": "ADR-P6-004",
+  "registered_before_model_evaluation": true,
+  "test_or_ood_tuning_allowed": false,
+  "final_suite_plan": "artifacts/phase5/g5_v1/final_suite_plan.json",
+  "final_suite_plan_sha256": "1e0e8758c52730c93da76dda937c6ae698f76153181ce6d3ad947d4c4e0a599f",
+  "execution": "one campaign over every registered system; stages resumable and append-only; a failed or invalidated run is kept and reported, never silently rerun to change a result",
+  "sessions": "ocr/students/teacher may run as several time-budgeted sessions (--hours) on the same run directory; each session is logged in sessions.jsonl, refused if interpreter/packages/GPU model differ from prepare, and sealed; driver/kernel drift is reported in seal.json (docs/runbooks/FINAL_SUITE.md)",
+  "membership": {
+    "test": "every official test QA whose image is in final_suite_plan.test_image_ids and partition=test in the frozen access plan",
+    "ood": "every task of artifacts/phase5/ood_curated_v2/set.json except report.excluded_qids (2,014 QA, 446 documents)"
+  },
+  "inputs": {
+    "student": "each of the 12 G4 checkpoints at the step G4 selected for that run (96 or 191, read from artifacts/phase4/execution_v1/results/<arm>-<seed>.json and bound by final_suite_plan.systems) with its own frozen training-plan config and prompt, greedy, batch 1, image only (Phase 3 runtime)",
+    "teacher_all": "frozen local fallback Qwen3-VL-8B image+OCR (fallback_freeze_v1), one QA per request",
+    "ocr": "PaddleOCR settings identical to calibration_ocr_v1 (preprocessing hash checked)"
+  },
+  "derived_systems_before_seal": {
+    "P2": "student P2/42 (representative bound by the verifier freeze)",
+    "P3-check": "verifier_freeze_v2 on P2/42 with snap=False",
+    "P3-snap": "verifier_freeze_v2 on P2/42 with snap=True",
+    "P4": "routing_freeze_v1 cascade replay: student P2/42 then teacher-all reply, teacher verified, min_local_score=1.0",
+    "teacher-all": "raw fallback answers without verification"
+  },
+  "seal": "all predictions, OCR and derived decisions hashed into seal.json before any test gold or OOD reference is read",
+  "scoring": {
+    "metric": "strict_nfc_v1 (eval/metrics.py, hash in final_suite_plan) on answerable QA; abstain/error/missing count as wrong; coverage and selective EM reported for verified systems",
+    "unanswerable": "OOD unanswerable QA are excluded from strict EM and reported separately as correct-abstention rate (any non-answered status) per system",
+    "slices": [
+      "test",
+      "ood:synthetic_vi_receipt",
+      "ood:public_real_cross_lingual"
+    ],
+    "groups": {
+      "test": "frozen duplicate_group_id",
+      "ood": "document_id"
+    },
+    "primary": "P2_vs_P1-size on test: per-seed paired group bootstrap and fixed three-seed mean group bootstrap of strict EM, 2000 resamples, seed 42 (same as Phase 4)",
+    "additional": [
+      "P3-check_vs_P2",
+      "P3-snap_vs_P3-check",
+      "P4_vs_teacher-all"
+    ],
+    "cost": "P4 vs teacher-all also reports fallback calls and summed teacher generation seconds",
+    "multiplicity": "one primary; additional comparisons descriptive, no adjusted significance claim"
+  },
+  "prohibited": [
+    "changing prompts, thresholds, checkpoints, OCR or questions after any test/OOD output is seen",
+    "dropping hard or failed items",
+    "rerunning to replace a result"
+  ]
+}

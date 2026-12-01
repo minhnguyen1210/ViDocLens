@@ -1,7 +1,34 @@
 # Trạng thái ViDocLens
 
-Cập nhật 30/11/2026. **G0–G5 đạt local**; Phase 6–7 chưa làm. SOT v1.20 / ADR-P5-007. [Kết quả Phase 5](PHASE5_RESULTS.md).
-Không có release, final suite chưa chạy, inference API chưa ready.
+Cập nhật 01/12/2026. **G0–G5 đạt local**; Phase 6 đang làm, Phase 7 chưa làm. SOT v1.22 / ADR-P6-004. [Kết quả Phase 5](PHASE5_RESULTS.md).
+Không có release, final suite chưa chạy, chưa deploy. API đã chạy inference thật trên PC/WSL khi được cấu hình.
+
+**01/12 — serving thật (ADR-P6-002):** `/v1/vqa` gọi pipeline thật (OCR worker venv OCR + student 2B +
+fallback 8B + `cascade()` đã freeze, không sửa file trong implementation hash). Smoke GPU
+`artifacts/phase6/serving_smoke_v1` trên 30 QA dev_calibrate (không đọc gold): OCR 6/6 tài liệu, student 30/30,
+fallback 30/30 trùng run đã freeze; cascade end-to-end 30/30 trùng replay routing (18 answered/12 abstained);
+VRAM đỉnh 9,13 GiB khi nạp cả hai model; nạp 273 s; p50/p95 11,5/14,8 s (OCR CPU chiếm phần lớn).
+API smoke `artifacts/phase6/api_smoke_v1`: readiness 503 `model_loading` → 200; cascade/local 200; external 403.
+Đây là kiểm chứng kỹ thuật trên partition đã dùng để chọn, không phải số chính xác.
+
+**01/12 — ADR-P6-003 (owner ủy quyền chọn):** mặc định `cascade`; API có mã truy cập/CORS/rate limit/tắt docs; web client
+tĩnh `web/` đã kiểm trên trình duyệt với API FIXTURE (sai mã → 401, CORS, overlay, offline, mobile 375 px không tràn).
+Track B dùng bộ hóa đơn tổng hợp mới làm gold. Docker 29.10.1, NVIDIA Container Toolkit 1.20.2 và Tailscale
+1.104.7 đã cài trong WSL ngày 01/12, chạy với quyền root vì tài khoản `vidoclens` bị khóa mật khẩu và không
+thuộc nhóm sudo. `docker run --gpus all` thấy RTX 3060 mà không cần sudo. Tailscale đã đăng nhập, online với tên `vidoclens.tailc14637.ts.net`; đã có chứng chỉ HTTPS và quyền Funnel (Funnel chưa bật).
+
+**Cách chạy (WSL, repo root):** `PYTHONPATH=src VIDOCLENS_SERVING_ROOT=$PWD
+VIDOCLENS_OCR_PYTHON=/home/vidoclens/.venvs/vidoclens-ocr-repro/bin/python
+/home/vidoclens/.venvs/vidoclens-ml-repro/bin/python -m uvicorn vidoclens.serving.api:app --host 127.0.0.1
+--port 8000 --workers 1`; chờ `GET /health/ready` = 200 (~4–5 phút). Smoke lặp lại: `python -m
+vidoclens.serving.smoke --ocr-python … --output artifacts/phase6/<run mới>`.
+
+**01/12 — chốt phương án deploy (ADR-P6-001, SOT §20.5):** theo chỉ dẫn owner (miễn phí, không thêm thẻ,
+không bắt buộc bật PC 24/7): web client tĩnh `web/` trên Cloudflare Pages hoặc GitHub Pages làm link cố
+định; inference thật bằng Docker Compose GPU trên PC (WSL2, RTX 3060), đưa ra ngoài qua Tailscale Funnel
+(HTTPS `*.ts.net`) theo khung giờ; mã truy cập + CORS + rate limit; PC tắt thì trang hiện offline và kết
+quả lưu sẵn trên ảnh tổng hợp mới (ghi rõ không phải inference trực tiếp). Tại ngày chốt đây chỉ là quyết
+định tài liệu; tiến độ triển khai ở các dòng P6 trong bảng.
 
 **30/11 — G5 đạt local (ADR-P5-007):** theo chỉ dẫn owner, assistant tự chấm spot-check OOD theo quy
 trình đăng ký trước `configs/ood/ai_spot_check_v1.json` (đọc blind, hash bài đọc trước khi hiện tham
@@ -23,9 +50,17 @@ target, owner freeze kèm hạn chế, ADR-P5-005). Chi tiết snapshot trước
 | P5-002 cohort/export/inference | done local | Export 666 observations; GPU smoke tái tạo 666/666 answers + token IDs |
 | P5-003 verifier/freeze | done local | Owner review 97 QA; freeze `open-tau-010` ở `verifier_freeze_v2` (profile `a6c7b854…0d08`) |
 | P5-004a fallback local | done local | `q8b-image-ocr` (61,71% > P2 42,94%), freeze `fallback_freeze_v1` |
-| P5-004 calibration/cascade | done local (target **không đạt**) | Ngưỡng 1.0, freeze `routing_freeze_v1`; serving chưa nạp |
+| P5-004 calibration/cascade | done local (target **không đạt**) | Ngưỡng 1.0, freeze `routing_freeze_v1`; serving nạp ở P6-001 |
 | P5-005 OOD/final manifest/G5 | **done local** | OOD v2 2.014 QA/446 tài liệu; spot-check AI 404 mẫu; `final_suite_plan.json` (`1e0e8758…`); `g5_audit.json` (`b21470bb…`) 5/5 |
-| 6 | planned | Serving nạp freeze, Gradio overlay, KIE 4 field, chạy final suite test/OOD, GPU container, E2E/load, backup/rollback |
+| P6-000 quyết định deploy | done (tài liệu) | ADR-P6-001 + SOT §20.5; chưa deploy công khai |
+| P6-001 serving thật bọc freeze | done local | ADR-P6-002; smoke GPU 30/30 khớp OCR/student/fallback/routing, VRAM 9,13 GiB; API smoke uvicorn 200/503/403 |
+| P6-002 quyết định còn mở | done (tài liệu) | ADR-P6-003: mặc định `cascade`; mã truy cập/CORS/rate limit; Track B gold = hóa đơn tổng hợp mới; final suite chạy một lần trước demo công khai |
+| P6-003 bảo vệ API | done local | `X-Access-Code` (hash trong env), rate limit 12/phút, CORS allowlist, tắt `/docs`; test 30/30 |
+| P6-004 web client `web/` | done local | HTML/JS tĩnh: readiness, upload, overlay evidence, offline + bộ lưu sẵn (đang rỗng); kiểm trên trình duyệt với API FIXTURE |
+| P6-005 Docker GPU + Funnel | in_progress | Runtime đã cài (Docker 29.10.1, toolkit 1.20.2, Tailscale 1.104.7); GPU trong container OK; Tailscale online `vidoclens.tailc14637.ts.net`, đã có HTTPS và quyền Funnel (chưa bật Funnel); chưa viết image/compose |
+| P6-006 Track B | done local | 201 tài liệu tổng hợp; exact tên 28,9%, địa chỉ 0,5%, ngày 90,0%, tổng tiền 53,7%; selective 84/13/92/92%; document exact 0% (chi tiết [data card](data/KIE_SYNTHETIC_V1.md)) |
+| P6-007 runner final suite | done local (chưa chạy thật) | ADR-P6-004, `configs/final_suite/runner_v1.json`; `check` khớp mọi hash + 12 checkpoint; pilot dev_select cả 12 hệ thống × 12 QA trùng lịch sử 12/12 (`final_suite_pilot_v5`, step 96/191 đúng G4), teacher 12/12; chia phiên `--hours` (pilot v3 dừng 4/12 rồi chạy tiếp, 12/12; pilot v4 chạy trọn tới seal, 6 phiên niêm phong, dẫn xuất 12/12); [runbook](runbooks/FINAL_SUITE.md) khoảng 10–12 phiên × 3,5 giờ; chờ grant |
+| 6 (còn lại) | in_progress | Chạy final suite một lần (grant + khoảng 10–12 phiên 3,5 giờ), bộ kết quả lưu sẵn, load 100 request, backup/rollback, deploy Pages + Funnel |
 | 7 | planned | Báo cáo, data/model card hoàn chỉnh, gói tái lập |
 
 ## G5 audit (`artifacts/phase5/g5_v1/g5_audit.json`, `phase5_g5_audit_v1`)
@@ -127,9 +162,33 @@ dev_select (rule phát triển từ chính lỗi v1); target local coverage ≥7
 ## Việc owner cần làm (blocker và điều kiện gỡ)
 
 1. ~~Commit/push Phase 5~~ — xong `bcbc53b`, CI success.
-2. Quyết định cho Phase 6: host/domain triển khai (local private demo trước), và có chạy final suite trên
-   test/OOD ngay khi serving xong hay không (chạy một lần, không thích nghi theo kết quả).
-3. Nếu muốn claim xác nhận/release mạnh hơn: thêm human spot-check thật cho OOD (§7.5), không bắt buộc cho G5.
+2. ~~Host/domain và các lựa chọn Phase 6~~ — chốt 01/12/2026 (ADR-P6-001, ADR-P6-003).
+3. **Commit toàn bộ thay đổi Phase 6 hiện tại trước phiên 0 của final suite.** Từ phiên 0 tới khi seal, không
+   `git pull`/`checkout`/`stash`/đổi branch ([runbook](runbooks/FINAL_SUITE.md)).
+4. Cấp grant final suite bằng lời cho phép rõ ràng, rồi chạy khoảng 10–12 phiên 3,5 giờ.
+5. Khi tới bước deploy: tạo tài khoản Cloudflare Pages hoặc GitHub Pages, chọn khung giờ bật PC, chọn mã truy
+   cập; tự push. Tailscale đã đăng nhập, có HTTPS và quyền Funnel. Assistant không tạo tài khoản, không publish.
+6. Nếu muốn claim xác nhận/release mạnh hơn: thêm human spot-check thật cho OOD (§7.5), không bắt buộc cho G5.
+
+## Kết quả kiểm tra (mới nhất trước)
+
+- Sau rà soát đồng bộ toàn repo (01/12, SOT v1.22): Windows pytest **662 passed/10 skipped**; WSL 3.11 **670 passed/2
+  skipped**; Ruff check/format pass 255 files; 105 schemas match; repo policy PASS 454 files; `docker compose config`
+  hợp lệ; link Markdown nội bộ 0 lỗi; `final_suite check` khớp plan `1e0e8758…` và 12 checkpoint; file thuộc
+  implementation hash, evaluator và config đã bind hash không đổi. Pilot `final_suite_pilot_v5`: 12 hệ thống × 12 QA
+  dev_select khớp predictions lịch sử 12/12. Chưa commit/push.
+- Sau khi chia phiên final suite (01/12): Windows pytest **662 passed/10 skipped**; Ruff check/format pass
+  255 files; 105 schemas match; repo policy PASS 454 files; pilot GPU `final_suite_pilot_v3` dừng/tiếp 12/12.
+- Sau ADR-P6-003: Windows pytest **631 passed/10 skipped**; repo policy PASS 433 files. Trước đó (serving):
+  Windows **628 passed/10 skipped**; WSL `vidoclens-ml-repro` (3.11): **637 passed/1 skipped**;
+  Ruff check/format pass 240 files; **103 schemas match**; repo policy PASS 428 files; `git diff --check` sạch.
+  Smoke GPU/API như trên. Chưa commit/push (owner tự làm); chưa có GitHub CI cho thay đổi này.
+
+## Kiểm tra cập nhật tài liệu deploy (01/12/2026)
+
+- Thay đổi chỉ ở tài liệu và chú thích `configs/serving/default.yaml`; không đổi code, contract, schema hay artifact.
+- Windows (Python 3.14): pytest **613 passed/10 skipped**; Ruff check/format pass 231 files; **100 schemas match**;
+  repo policy PASS 416 files + YAML; `git diff --check` sạch; UTF-8 đọc được. Chưa commit/push (owner tự làm).
 
 ## Kiểm tra đóng Phase 5 (30/11/2026)
 

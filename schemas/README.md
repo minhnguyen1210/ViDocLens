@@ -3,7 +3,7 @@
 Pydantic definitions in `src/vidoclens/contracts/` are authoritative.
 Regenerate checked-in JSON schemas with `python scripts/export_schemas.py` after
 contract changes. Increment schema versions for incompatible changes and add a
-migration. These are draft offline contracts; they do not imply working inference.
+migration. A schema existing does not by itself prove that a pipeline step ran; evidence is in STATUS.
 
 `QARecord.answers` contains alternatives of COMPLETE answers. Its optional
 `answer_parts` is a parallel list: each alternative has its own ordered evidence
@@ -30,10 +30,10 @@ assignments cannot expose training gold. Frozen readers verify graph/plan hashes
 
 `FeatureFingerprint`/`FeatureCandidate` validate rotation/crop/gradient artifacts.
 `TranscriptionReview`/`OODAnnotation` distinguish AI review from human gold, preserve
-evidence provenance and reject AI records claiming human verification. There are
-96 exported root schemas after Phase 5 ADR-P5-004 (verifier v2 adds `VerifierReviewPacket` and
-`VerifierHumanReview`; fallback adds `LocalFallbackProfile`); stored corpus/PII/model payloads
-remain Git ignored.
+evidence provenance and reject AI records claiming human verification. Phase 5 adds verifier v2 (`VerifierReviewPacket`, `VerifierHumanReview`), local fallback
+(`LocalFallbackProfile`), cascade/calibration and final-suite plan schemas. Phase 6 adds
+`ServingIdentity`, `ServingEvidence`, `VqaResponse`, `KieGoldDocument` and `KieResponse`:
+105 exported root schemas in total. Stored corpus/PII/model payloads remain Git ignored.
 
 Phase 4 adds `SilverSample`, `SilverPool`, `SilverLabel`, `SilverBatch`,
 `FilterConfig`, `PartSupport`, `FilterDecision`, `FilterRun`, `SilverApproval` and

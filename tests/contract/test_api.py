@@ -1,4 +1,4 @@
-"""Safety and truthful readiness contract for the foundation HTTP surface."""
+"""Safety and truthful readiness contract for the HTTP surface without a loaded model."""
 
 import pytest
 
@@ -12,15 +12,18 @@ def test_live_does_not_imply_ready(client):
     assert ready.json()["reason"] == "model_not_configured"
 
 
-@pytest.mark.parametrize("endpoint", ["/v1/vqa", "/v1/extract"])
-def test_valid_input_never_returns_fake_prediction(client, png_bytes, endpoint):
+@pytest.mark.parametrize(
+    "endpoint,status,code",
+    [("/v1/vqa", 503, "model_not_ready"), ("/v1/extract", 503, "model_not_ready")],
+)
+def test_valid_input_never_returns_fake_prediction(client, png_bytes, endpoint, status, code):
     response = client.post(
         endpoint,
         data={"question": "Tổng tiền là bao nhiêu?"},
         files={"image": ("receipt.png", png_bytes, "image/png")},
     )
-    assert response.status_code == 501
-    assert "not_implemented" in response.json()["detail"]["code"]
+    assert response.status_code == status
+    assert response.json()["detail"]["code"] == code
     assert "answer" not in response.json()
 
 
@@ -65,8 +68,8 @@ def test_cascade_is_local_and_needs_no_external_consent(client, png_bytes):
         data={"question": "Tổng tiền?", "mode": "cascade"},
         files={"image": ("receipt.png", png_bytes, "image/png")},
     )
-    assert response.status_code == 501
-    assert response.json()["detail"]["code"] == "inference_not_implemented"
+    assert response.status_code == 503
+    assert response.json()["detail"]["code"] == "model_not_ready"
 
 
 @pytest.mark.parametrize("path", ["/v1/vqa", "/v1/extract"])

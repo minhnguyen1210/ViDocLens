@@ -195,5 +195,6 @@ Sau khi chấm lát B v2 (lát A chuyển phán quyết v1 khi trùng khớp tuy
 ## Chuyển sang Phase 6 (Phase 5 đã đóng 30/11/2026)
 
 - Serving nạp routing freeze, live timeout/circuit tests; API/KIE/final evaluation ở Phase 6.
+- Deploy theo ADR-P6-001 (SOT §20.5): web client tĩnh + Docker GPU trên PC qua Tailscale Funnel, theo khung giờ.
 - Human OOD trên hóa đơn tiếng Việt thật (§7.5) khi có nguồn hợp lệ; đường `ood-packets`/`ood-curate`
   vẫn dùng được.

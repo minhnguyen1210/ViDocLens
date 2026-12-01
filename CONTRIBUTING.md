@@ -50,26 +50,6 @@ Scope không bắt buộc; tiêu đề nên bằng tiếng Anh, dùng động t�
 
 Một commit nên phục vụ một mục tiêu; tránh `update`, `fix all`, `done phase 2` khi thiếu bằng chứng. PR title theo cùng quy ước; squash merge phù hợp khi nhiều commit chỉ cùng một task. Không tạo release tag chỉ vì kết thúc phase; release theo [checklist](docs/RELEASE_CHECKLIST.md).
 
-## Commit đầu tiên
-
-Repo hiện đã có code và kết quả Phase 0–1 nên dùng:
-
-```text
-feat: add ViDocLens foundation and phase 1 pipeline
-```
-
-Body tùy chọn:
-
-```text
-Add project contracts, guarded data loaders, OCR/evaluation tooling,
-and AI-assisted Phase 1 review with documented limitations.
-
-Document phase gates, environment locks, and the manual GitHub workflow.
-Keep datasets, model weights, caches, and private run artifacts local.
-```
-
-Đây là import mốc hiện có, không tạo lịch sử commit giả cho các lượt thực thi trước.
-
 ## Checklist local và push thủ công
 
 Các lệnh dưới dành cho **bạn tự chạy**. Assistant không tự stage/commit/push khi chỉ được yêu cầu nâng cấp repo. Tại root, dùng `.venv/Scripts/python.exe` trên Windows; Linux thay bằng interpreter venv tương ứng.
@@ -84,7 +64,7 @@ Các lệnh dưới dành cho **bạn tự chạy**. Assistant không tự stage
 
 Chỉ sửa tài liệu: kiểm nội dung/liên kết/UTF-8; không cần chạy ML/GPU hoặc viết test cho câu chữ. `check_repo.py` kiểm tên/loại/kích thước file sẽ vào Git và cú pháp YAML trong worktree; **không là secret scanner hoặc chứng nhận quyền dữ liệu**. Rà nội dung diff trước commit; không đưa secret thật vào `.env.example`.
 
-Trước commit đầu tiên, kiểm `git status --short --untracked-files=all` và danh sách từ `git ls-files --others --exclude-standard`. Các path `data/`, `artifacts/` có thể chỉ chứa README/.gitkeep; xem file cụ thể trước khi stage.
+Trước mỗi commit, kiểm `git status --short --untracked-files=all` và danh sách từ `git ls-files --others --exclude-standard`. Các path `data/`, `artifacts/`, `cache/` chỉ được chứa README/.gitkeep; xem file cụ thể trước khi stage.
 
 ```powershell
 git status --short --untracked-files=all
@@ -93,12 +73,12 @@ git add .
 git diff --cached --check
 git diff --cached --stat
 git diff --cached
-git commit -m "feat: add ViDocLens foundation and phase 1 pipeline"
+git commit -m "<type>(<scope>): <mô tả thay đổi>"
 ```
 
-Chỉ chạy `git add .` sau review và policy check; các lần sau ưu tiên `git add <file>` theo task. Không dùng `git add -f` để đưa dữ liệu/weights vào repo. Nếu đã stage nhầm file trước commit đầu, dùng `git rm --cached -- <file>` để bỏ khỏi index và giữ file local; repo đã có HEAD có thể dùng `git restore --staged -- <file>`.
+Chỉ chạy `git add .` sau review và policy check; các lần sau ưu tiên `git add <file>` theo task. Không dùng `git add -f` để đưa dữ liệu/weights vào repo. Nếu stage nhầm file, dùng `git restore --staged -- <file>` để bỏ khỏi index và giữ file local.
 
-Sau khi **bạn** kết nối đúng remote và kiểm `git remote -v`/branch, bạn tự chạy `git push -u origin main` cho lần đầu; các nhánh sau tự push tên nhánh và mở PR. Không force-push `main`. Nếu remote có commit khác, dừng để kiểm lịch sử và tích hợp đúng, không ép ghi đè.
+Sau khi kiểm `git remote -v`/branch, **bạn** tự push nhánh và mở PR nếu dùng nhánh. Không force-push `main`. Nếu remote có commit khác, dừng để kiểm lịch sử và tích hợp đúng, không ép ghi đè.
 
 Trên GitHub, sau khi CI thực sự chạy, chủ dự án có thể bật rule bảo vệ `main`: PR, required checks đúng tên job đã xuất hiện, chặn force push/deletion nếu tài khoản hỗ trợ. Đây là cấu hình đề xuất, **chưa được bật bằng việc thêm file local**. Không bắt buộc một approval từ người thứ hai khi chỉ có một maintainer.
 

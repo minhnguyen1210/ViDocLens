@@ -34,7 +34,7 @@ Quyền benchmark/inference của một API không tự cho phép dùng output �
 
 Chỉ thu thập tài liệu có quyền sử dụng; tránh thu thập thông tin không cần cho bài toán. Bản redacted dùng đánh giá phải được chú thích lại nếu redaction làm mất đáp án. Không công bố bản gốc hoặc dấu che có thể đảo ngược.
 
-Đối với request demo, mặc định xử lý tạm, không dùng ảnh/question/output làm training data. Log không chứa ảnh, OCR đầy đủ, API key hay PII. Persistent caching là chế độ riêng có retention được công bố, quyền truy cập và cơ chế xóa; không áp dụng cache nghiên cứu dài hạn cho upload demo theo mặc định.
+Đối với request demo, mặc định xử lý tạm, không dùng ảnh/question/output làm training data. Demo công khai v1 (ADR-P6-001): ảnh chỉ đi trình duyệt → relay Tailscale Funnel (mã hóa, TLS kết thúc trên PC) → PC chủ dự án; web client tĩnh không nhận hay lưu ảnh; bộ kết quả lưu sẵn chỉ dùng ảnh tổng hợp mới, không dùng ảnh dataset. Log không chứa ảnh, OCR đầy đủ, API key hay PII. Persistent caching là chế độ riêng có retention được công bố, quyền truy cập và cơ chế xóa; không áp dụng cache nghiên cứu dài hạn cho upload demo theo mặc định.
 
 ## Lưu trữ, xóa và công bố
 

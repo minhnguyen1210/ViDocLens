@@ -1,4 +1,8 @@
-"""Runtime-only credential loading. Never returns file content to diagnostics/logs."""
+"""Runtime-only credential loading. Never returns file content to diagnostics/logs.
+
+HISTORICAL (Phase 2 OpenAI benchmark, ADR-023-025). Since ADR-P5-004 (30/11/2026) the
+OpenAI key is retired and v1 has no external provider; kept for cache replay and tests only.
+"""
 
 import os
 from pathlib import Path

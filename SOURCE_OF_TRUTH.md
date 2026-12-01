@@ -1,6 +1,6 @@
 # ViDocLens — Source of Truth
 
-> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.20**, ngày **30/11/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G5 đạt local** (G5 ngày 30/11/2026, ADR-P5-007: OOD spot-check do AI theo chỉ dẫn owner, không phải human review). Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4–5 hoàn tất local theo G4/G5; Phase 6–7 chưa làm. **Từ 30/11/2026 (ADR-P5-004) dự án không dùng API trả phí:** fallback/teacher-all là VLM open-weight local; API OpenAI chỉ còn là bằng chứng lịch sử Phase 2. Kết quả mới nhất xem STATUS.
+> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.22**, ngày **01/12/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G5 đạt local** (G5 ngày 30/11/2026, ADR-P5-007: OOD spot-check do AI theo chỉ dẫn owner, không phải human review). Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4–5 hoàn tất local theo G4/G5; Phase 6 đang làm: serving thật local (ADR-P6-002), Track B và bảo vệ API (ADR-P6-003), runner final suite chạy theo phiên, chưa cấp grant (ADR-P6-004). Phase 7 chưa làm. **Từ 30/11/2026 (ADR-P5-004) dự án không dùng API trả phí:** fallback/teacher-all là VLM open-weight local; API OpenAI chỉ còn là bằng chứng lịch sử Phase 2. **Từ 01/12/2026 (ADR-P6-001) demo công khai v1 là kế hoạch miễn phí, không thẻ:** web client tĩnh (Cloudflare Pages/GitHub Pages) gọi inference thật trên PC chủ dự án qua Tailscale Funnel, theo khung giờ, không cam kết 24/7; chưa triển khai. Kết quả mới nhất xem STATUS.
 >
 > Ý tưởng gốc được giữ nguyên trong [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md). Từ phiên bản này, mọi quyết định thực thi phải theo tài liệu này. Những câu tự nhận “source of truth” trong bản ý tưởng là bối cảnh lịch sử. Tiến độ thực tế ở [docs/STATUS.md](docs/STATUS.md); quyết định thay đổi ở [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -41,7 +41,7 @@ Hệ thống online dùng student trước, kiểm tra bằng chứng, và chỉ
 | Câu hỏi trích xuất trực tiếp từ ảnh | Hỏi kiến thức ngoài ảnh, tư vấn tài chính, phát hiện gian lận |
 | JSON bốn trường chính và giá trị chuẩn hóa có điều kiện | Bóc tách toàn bộ bảng hàng hóa, thuế phức tạp, hạch toán ERP |
 | Local, API baseline lịch sử (Phase 2, dev), cascade student → fallback local | SaaS nhiều tenant, Kubernetes, hệ thống thanh toán, gửi ảnh tới provider bên ngoài |
-| Demo Gradio, FastAPI, Docker, triển khai một máy GPU | Cam kết sẵn sàng cao nhiều vùng hoặc SLA thương mại |
+| Demo web (client tĩnh công khai; Gradio local tùy chọn), FastAPI, Docker, triển khai một máy GPU (PC chủ dự án, ADR-P6-001) | Cam kết sẵn sàng cao nhiều vùng, SLA thương mại hoặc dịch vụ always-on 24/7 |
 | Benchmark, ablation, báo cáo và hướng dẫn tái lập | Tuyên bố SOTA hoặc công bố weights trước khi đủ bằng chứng/quyền |
 
 Không cần vector database, RAG, agent framework hoặc message broker trong v1: bằng chứng chỉ đến từ ảnh hiện tại; workload ban đầu một GPU. Có thể thêm sau bằng ADR nếu đo được nhu cầu.
@@ -62,10 +62,10 @@ Việc dựng khung repo hoặc `/health/live` trả 200 **không** đáp ứng 
 | ID | Quyết định mặc định | Lý do / điều kiện thay đổi |
 |---|---|---|
 | D01 | Python, package `src/vidoclens`, modular monolith | Chia trách nhiệm rõ, tái sử dụng offline/online, phù hợp một người và một GPU |
-| D02 | FastAPI + Pydantic; Gradio chỉ là client/demo | Hợp đồng dữ liệu rõ; UI không chứa logic OCR hoặc model |
+| D02 | FastAPI + Pydantic; UI chỉ là client/demo: web client tĩnh cho demo công khai, Gradio local tùy chọn (ADR-P6-001) | Hợp đồng dữ liệu rõ; UI không chứa logic OCR hoặc model |
 | D03 | JSONL làm bản ghi chuẩn; Parquet cho phân tích; SQLite cho cache/ledger | Dễ kiểm tra và tái lập, không cần DB server trong v1 |
 | D04 | OCR CPU hoặc môi trường riêng; GPU dành cho student | Tránh tranh VRAM và xung đột Paddle/PyTorch |
-| D05 | `Qwen/Qwen3-VL-2B-Instruct` là ứng viên student đầu tiên | Cỡ nhỏ; phải qua kiểm tra license, revision và train smoke trên 12 GB |
+| D05 | `Qwen/Qwen3-VL-2B-Instruct` là student (đã chọn: G3 ngày 03/11/2026, ADR-026) | Cỡ nhỏ; đã qua license, revision pin và train smoke/resume trên 12 GB |
 | D06 | Teacher là adapter thay thế được; benchmark lịch sử theo ADR-025; fallback là VLM local theo ADR-P5-004 | Label teacher local (ADR-P4-003); provider external cần ADR mới |
 | D07 | Local là mặc định và duy nhất trong v1; không có provider external; ngân sách API = 0 | Key OpenAI hết hạn 30/11/2026 và owner chọn phương án miễn phí (ADR-P5-004) |
 | D08 | Official test chỉ đánh giá sau khi chốt toàn bộ cấu hình | Tránh dùng test làm tín hiệu thiết kế ở các phase sớm |
@@ -110,7 +110,7 @@ flowchart TB
         Bundle --> Eval[Evaluation và release gate]
     end
     subgraph Online[Online - API và demo]
-        UI[Gradio hoặc API client] --> API[FastAPI - validate - policy]
+        UI[Web client tĩnh, Gradio hoặc API client] --> API[FastAPI - validate - policy]
         API --> LocalOCR[OCR cache local]
         API --> Student[Student runtime một GPU]
         LocalOCR --> Verify[Verifier theo câu hỏi và evidence]
@@ -163,17 +163,17 @@ Ghi file qua temporary file rồi atomic rename; ghi cache/ledger bằng transac
 | Ngôn ngữ | Python 3.11 cho môi trường ML chính; kiểm tra core trên 3.11/3.12 | DEFAULT; interpreter hiện có không chứng minh GPU tương thích |
 | Package | `pyproject.toml`, editable install khi phát triển; lock riêng core/ML/OCR trước release | DEFAULT |
 | API/schema | FastAPI, Uvicorn, Pydantic v2, multipart | DEFAULT |
-| Demo | Gradio, HTTP client gọi API | DEFAULT |
+| Demo | Web client tĩnh HTML/JS (Cloudflare Pages hoặc GitHub Pages) gọi API; Gradio local tùy chọn | DEFAULT (ADR-P6-001) |
 | Xử lý ảnh | Pillow; OpenCV-headless nếu cần deskew; không nâng chất lượng bằng sinh ảnh | DEFAULT |
 | Dữ liệu | JSONL, PyArrow/Parquet, SQLite; manifest SHA-256 | DEFAULT |
-| OCR | PaddleOCR với recognizer hỗ trợ tiếng Việt; VietOCR là ablation/candidate dự phòng | CANDIDATE, pilot 100 ảnh |
-| Student | PyTorch, Transformers, PEFT, Accelerate, bitsandbytes | CANDIDATE stack cần khóa tương thích trên host |
+| OCR | PaddleOCR 3.2.0 CPU (`PP-OCRv5_server_det` + `latin_PP-OCRv5_mobile_rec`), cấu hình dùng chung calibration và serving (`ocr/paddle.py`); VietOCR chỉ là ablation | DEFAULT, đã freeze theo preprocessing hash |
+| Student | PyTorch 2.8.0+cu126, Transformers 4.57.1, PEFT 0.17.1, Accelerate 1.10.1, bitsandbytes 0.48.1 | DEFAULT, lock đã kiểm chứng (ADR-018) |
 | Finetune | QLoRA NF4, adapter LoRA, supervised answer loss | DEFAULT method, tham số qua dev |
-| Teacher | OpenAI Python SDK, Responses API, Structured Outputs; Batch cho offline | DEFAULT interface, model OPEN |
-| Experiment | YAML config đã validate; JSON run manifest; TensorBoard nếu cần | DEFAULT; MLflow chưa bắt buộc |
+| Teacher | v1: VLM open-weight chạy local (label teacher Qwen3-VL-4B, fallback/teacher-all Qwen3-VL-8B NF4); không có provider external (ADR-P5-004). OpenAI Responses API/Batch chỉ là lịch sử Phase 2 | DEFAULT local; OpenAI = HISTORICAL |
+| Experiment | JSON config Pydantic đăng ký trước + run manifest/checksum; YAML trong `configs/` chỉ là tóm tắt thiết kế | DEFAULT; MLflow không dùng |
 | Kiểm thử | pytest, Ruff, API TestClient; GPU smoke tách CI CPU | DEFAULT |
 | Đóng gói | Docker, Compose; Linux GPU runtime đã xác minh NVIDIA | DEFAULT đích triển khai |
-| Vận hành | Log JSON, metrics Prometheus-compatible ở Phase 6, reverse proxy HTTPS | TARGET |
+| Vận hành | Log JSON, metrics Prometheus-compatible ở Phase 6; HTTPS qua Tailscale Funnel + reverse proxy local (ADR-P6-001) | TARGET |
 
 **Không ghi một tập version CUDA/Torch/Transformers đoán là đã tương thích.** Phase 0 phải tạo lock từ môi trường đã chạy: driver, CUDA runtime của wheel/container, Python, torch, transformers, peft, accelerate, bitsandbytes, processor và model revision. Candidate Qwen3-VL có hỗ trợ trong Transformers nhưng điều đó không bảo đảm đủ VRAM cho mọi cấu hình. [Tài liệu Qwen3-VL](https://huggingface.co/docs/transformers/model_doc/qwen3_vl).
 
@@ -238,7 +238,7 @@ Tỷ lệ dev mặc định 70/30 select/calibrate; stratify theo loại câu h�
 
 Với ảnh `train_fit \ Gk`, loader dành cho teacher/student không có trường gold answer. Khóa join gold nằm trong evaluator/audit riêng; lọc không được đọc nhãn ẩn để chọn giữ mẫu. Gold ở dev/audit cũng là chi phí gán nhãn và phải công bố, không quảng bá “chỉ cần 10% nhãn” như tổng ngân sách toàn dự án.
 
-Boundary triển khai: `ReceiptQuestion` không có trường nhãn; `ReceiptAccessPlan` gắn archive SHA-256 và policy theo receipt/group, phủ toàn split được đọc. Gold training chỉ ở `train_fit` được chọn; gold dev/audit qua module evaluator riêng. `quarantine` không có quyền training hoặc silver. Không có cờ `include_gold` dùng chung; test/OOD bị chặn tới khi có frozen final experiment runner. Đây là kiểm soát API, không phải filesystem sandbox. Phase 1 có `SplitDraft` lịch sử và access plans đã freeze bằng containment ADR-020; `data.freeze.load_frozen_plan` kiểm tra checksum/membership trước dùng. Xem [protocol loader](docs/ANNOTATION_LOADER_AND_METRICS.md).
+Boundary triển khai: `ReceiptQuestion` không có trường nhãn; `ReceiptAccessPlan` gắn archive SHA-256 và policy theo receipt/group, phủ toàn split được đọc. Gold training chỉ ở `train_fit` được chọn; gold dev/audit qua module evaluator riêng. `quarantine` không có quyền training hoặc silver. Không có cờ `include_gold` dùng chung; test chỉ mở qua runner final suite có grant đã xác minh (`_read_final_test`, ADR-P6-004), OOD reference chỉ đọc khi chấm. Đây là kiểm soát API, không phải filesystem sandbox. Phase 1 có `SplitDraft` lịch sử và access plans đã freeze bằng containment ADR-020; `data.freeze.load_frozen_plan` kiểm tra checksum/membership trước dùng. Xem [protocol loader](docs/ANNOTATION_LOADER_AND_METRICS.md).
 
 Trước khi near-dedup/review hoàn tất, generator chỉ xuất **`SplitDraft`**, `training_allowed=false`, schema khác `ReceiptAccessPlan`; training loader phải reject thay vì dùng draft như cấp quyền. Draft giữ official test, quarantine train chạm dev/test và dev chạm test, giữ pilot-exposed groups ngoài audit. Tỷ lệ 90/10, 70/30 và gold 5/10/25/100 được lấy theo group với seed 42; gold sets chỉ là ID dự kiến, không mở labels. Chưa stratify question type ở lượt nháp vì source CSV không có taxonomy; ghi rõ trước khi freeze. Không gọi draft là immutable final split hoặc `image_dedup_verified` (ADR-019).
 
@@ -258,7 +258,7 @@ Nếu đến **15/11/2026** chưa có dữ liệu hợp lệ: tạo gold thủ c
 
 ## 8. Hợp đồng dữ liệu và tính truy vết
 
-Các bảng dưới là contract đích v1. Scaffold có phần contract ban đầu; bổ sung schema và migration khi hiện thực từng phase. Record nào cũng có `schema_version`; schema strict ở boundary, không âm thầm bỏ unknown fields.
+Các bảng dưới là contract đích v1. Contract hiện hành là Pydantic trong `src/vidoclens/contracts` (105 JSON schema xuất ra `schemas/`); thêm schema và migration khi đổi. Record nào cũng có `schema_version`; schema strict ở boundary, không âm thầm bỏ unknown fields.
 
 | Record | Trường bắt buộc về mặt ngữ nghĩa |
 |---|---|
@@ -302,6 +302,8 @@ Tổng tiền có thể xuất hiện ở “tạm tính”, “khách đưa”,
 
 ## 10. Teacher, tạo silver và quản lý API
 
+> **Lịch sử, ADR-P5-004 (30/11/2026):** key OpenAI đã hết hạn và bị xóa. V1 không có provider external và ngân sách API bằng 0. Phần nói về Responses API, Batch và giá trong mục này mô tả protocol Phase 2, chỉ còn dùng để replay cache. Teacher hiện hành là VLM local (§11.5, ADR-P5-004).
+
 ### 10.1 Vai trò teacher
 
 Tách ba role cấu hình: `benchmark_teacher`, `label_teacher`, `fallback_teacher`. Có thể cùng model nhưng không mặc định như vậy. Mỗi role có ID/snapshot, modalities, prompt version, decoding params, image detail, token cap, price snapshot và phạm vi quyền sử dụng.
@@ -340,7 +342,7 @@ Không dùng khóa chỉ có ảnh và model: cùng ảnh nhưng câu hỏi khá
 
 **ADR-024:** teacher CLI nạp key cục bộ bằng `--env-file .env` sau permission gates. Quy tắc role freeze trước dev metrics ở `configs/teacher/selection_v1.json`: primary strict_nfc_em, tie ANLS rồi measured cost; fallback cheap chỉ khi giảm≤2pp so strong image-capable và rẻ hơn. Tối đa2 experiment processes đồng thời dùng chung ledger, ghi overlap; không đổi cap/scope hoặc dùng test/OOD để chọn.
 
-**ADR-025 — role freeze ngày 03/11/2026:** benchmark và fallback chọn **A3, `gpt-5.4-2026-03-05`, image+OCR, `teacher_vqa_v2`, detail high, reasoning none, output cap 4096, store false**. Trên 100 dev components/666 QA, strict EM A3=76,28%, A2=73,72%, A5=70,27%; A5 rẻ hơn nhưng giảm 6,01pp, vượt ngưỡng fallback 2pp đã khóa. Đây là lựa chọn dev tạm, không phải kết quả final test hoặc quyền gọi cascade trên dữ liệu mới. Fallback serving vẫn disabled. Label strategy chọn nhánh local open-weight ADR-014; model 4B chưa được chứng nhận, API training export vẫn false và pilot local phải đạt trước Phase 4. [Báo cáo/CI/cost](docs/PHASE2_RESULTS.md), [role freeze local](artifacts/phase2/final_v1/role_freeze.json).
+**ADR-025 — role freeze ngày 03/11/2026:** benchmark và fallback chọn **A3, `gpt-5.4-2026-03-05`, image+OCR, `teacher_vqa_v2`, detail high, reasoning none, output cap 4096, store false**. Trên 100 dev components/666 QA, strict EM A3=76,28%, A2=73,72%, A5=70,27%; A5 rẻ hơn nhưng giảm 6,01pp, vượt ngưỡng fallback 2pp đã khóa. Đây là lựa chọn dev tạm, không phải kết quả final test hoặc quyền gọi cascade trên dữ liệu mới. Fallback A3 đã được thay bằng fallback local (ADR-P5-004). Label strategy chọn nhánh local open-weight ADR-014; model 4B chưa được chứng nhận, API training export vẫn false và pilot local phải đạt trước Phase 4. [Báo cáo/CI/cost](docs/PHASE2_RESULTS.md), [role freeze local](artifacts/phase2/final_v1/role_freeze.json).
 
 ### 10.4 Điều kiện dùng output làm dữ liệu huấn luyện
 
@@ -348,7 +350,7 @@ Không dùng khóa chỉ có ảnh và model: cùng ảnh nhưng câu hỏi khá
 
 Trước khi sinh nhãn để train, phải lưu điều khoản áp dụng cho tài khoản/hợp đồng và căn cứ cho quyền dùng output theo mục đích này. Ý kiến thầy hướng dẫn hữu ích cho quản trị nghiên cứu nhưng không tự tạo quyền từ nhà cung cấp. Khi chưa rõ, giữ `training_export_allowed=false`.
 
-Phương án không phụ thuộc quyền này: dùng teacher open-weight có license phù hợp trên máy local hoặc tài nguyên thuê được phê duyệt, hoặc silver có quyền đã xác minh; chi phí thuê GPU được ghi riêng. Candidate local dự phòng là `Qwen/Qwen3-VL-4B-Instruct`, load luân phiên với student, chạy offline sau gate license/data/VRAM/chất lượng. Đây là phương án chưa thử, không bảo đảm teacher tốt hơn student. Nếu không đạt, tiếp tục gold-only và ghi nhánh silver chưa khả thi. OpenAI vẫn có thể làm baseline/cascade nếu từng hoạt động và dữ liệu được phép. Không chuyển output từ evaluation cache sang training dataset để vượt gate. Xem [access register](docs/DATA_ACCESS_REGISTER.md), [dự toán](docs/PHASE0_BUDGET.md) và ADR-014.
+Phương án không phụ thuộc quyền này: dùng teacher open-weight có license phù hợp trên máy local hoặc tài nguyên thuê được phê duyệt, hoặc silver có quyền đã xác minh; chi phí thuê GPU được ghi riêng. Label teacher là `Qwen/Qwen3-VL-4B-Instruct` local, load luân phiên với student; đã qua pilot gate và sinh silver Phase 4 (§11.6). Từ ADR-P5-004 không còn OpenAI cho baseline hay cascade. Không chuyển output từ evaluation cache sang training dataset để vượt gate. Xem [access register](docs/DATA_ACCESS_REGISTER.md), [dự toán](docs/PHASE0_BUDGET.md) và ADR-014.
 
 ### 10.5 Quyền riêng tư
 
@@ -456,7 +458,7 @@ Resume ở update boundary bind toàn schedule/plan/source/config, RNG/optimizer
 
 Ứng viên chính là **Qwen3-VL-2B-Instruct**, model card ghi Apache-2.0. Vintern-1B là baseline tiếng Việt bổ sung có cờ contamination. Qwen2.5-VL-3B không được coi là lựa chọn Apache mặc định: LICENSE của model này là Qwen Research License có hạn chế phi thương mại. [Qwen3-VL-2B](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct), [Qwen2.5-VL-3B license](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct/blob/main/LICENSE), [Vintern card](https://huggingface.co/5CD-AI/Vintern-1B-v2/blob/main/README.md).
 
-Model được chọn chính thức khi: license phù hợp mục đích, revision pin được, processor hoạt động, inference tiếng Việt hợp lệ, 50–100 training steps chạy ổn định với mẫu ảnh/câu hỏi dài đại diện, checkpoint save/load tái tạo output trong dung sai đã nêu. Không chứng minh khả thi training chỉ bằng load weights 4-bit.
+**Đã chọn Qwen3-VL-2B-Instruct (G3, ADR-026).** Tiêu chí đã dùng: model được chọn chính thức khi license phù hợp mục đích, revision pin được, processor hoạt động, inference tiếng Việt hợp lệ, 50–100 training steps chạy ổn định với mẫu ảnh/câu hỏi dài đại diện, checkpoint save/load tái tạo output trong dung sai đã nêu. Không chứng minh khả thi training chỉ bằng load weights 4-bit.
 
 ### 12.2 Recipe khởi điểm cần thử nghiệm
 
@@ -509,11 +511,11 @@ Processor không truncate; mask toàn prefix/image/user/padding, chỉ supervise
 |---|---|---|
 | R0 | Số liệu tác giả đã công bố | Tham chiếu; không gộp vào kiểm định paired |
 | R1 | MATCHED_OCR oracle trong span generator của dự án | Bắt buộc để hiểu OCR bottleneck |
-| A1 | OCR text → API | Bắt buộc, đo đóng góp thị giác |
-| A2 | Ảnh → API | Bắt buộc, image-only teacher |
-| A3 | Ảnh + OCR → API | Bắt buộc, đánh giá tác động OCR |
-| A4 | A3 + few-shot từ train_fit gold | Mở rộng, không lấy ví dụ từ dev/test/audit |
-| A5 | Model API rẻ với prompt đã chọn | Bắt buộc trong pilot chọn label teacher; full suite nếu ngân sách cho phép |
+| A1 | OCR text → API | Đã chạy Phase 2 trên dev (lịch sử; không còn API, ADR-P5-004) |
+| A2 | Ảnh → API | Đã chạy Phase 2 trên dev (lịch sử) |
+| A3 | Ảnh + OCR → API | Đã chạy Phase 2 trên dev (lịch sử) |
+| A4 | A3 + few-shot từ train_fit gold | Không chạy; không còn API |
+| A5 | Model API rẻ với prompt đã chọn | Đã chạy Phase 2 trên dev (lịch sử); không có số test |
 | L1 | Local pretrained zero-shot | Bắt buộc cho student chính; model phụ có cờ contamination |
 | L2 | Gold-only k10 | Bắt buộc 3 seed; k5/k25/k100 là learning-curve mở rộng |
 | P1-full | Gold G10 + F0 trên toàn candidate pool | Bắt buộc, cùng source pool với P2 |
@@ -760,7 +762,7 @@ Chuyển bốn field thành bốn câu hỏi chuẩn có version, dùng cùng st
 
 Trường thiếu trả `null` với `status=missing/abstained`, không dùng chuỗi rỗng thay cho mọi tình huống. Output giữ `raw`, `normalized`, `evidence`, `status`, `confidence` nullable theo từng field. Partial extraction là kết quả hợp lệ có trạng thái tổng `partial`, không tự coi cả document thành công hoàn toàn.
 
-Ví dụ **contract đích minh họa**, không phải prediction đã đo:
+Contract thực tế là `KieResponse` (`src/vidoclens/contracts/kie.py`, `schemas/kie_response.schema.json`): mỗi field có `status`, `raw`, `normalized`, `source`, `reason`, `evidence`; trạng thái tổng `complete|partial|abstained`. Ví dụ dưới là **minh họa thiết kế ban đầu**, không phải prediction đã đo:
 
 ```json
 {
@@ -786,27 +788,27 @@ Tiền dùng Decimal/integer minor units với unit rõ trong code; JSON decimal
 
 ### 16.2 Đánh giá Track B
 
-Tạo KIE gold trên tập ảnh có quyền, group-disjoint với training và VQA test selection. Đánh giá từng field presence và exact raw; normalization bổ sung, schema-valid và whole-document exact. Mỗi field answered phải có evidence hợp lệ; không dùng tỷ lệ JSON parse được để thay accuracy. Lỗi chọn “tiền khách đưa” là lỗi field dù giá trị tồn tại trên ảnh.
+Tạo KIE gold trên tập ảnh có quyền, group-disjoint với training và VQA test selection. V1 (ADR-P6-003): 201 hóa đơn tổng hợp mới từ renderer dự án, đăng ký tại `configs/kie/synthetic_kie_v1.json`, báo cáo như dữ liệu tổng hợp ([data card](docs/data/KIE_SYNTHETIC_V1.md)). Đánh giá từng field presence và exact raw; normalization bổ sung, schema-valid và whole-document exact. Mỗi field answered phải có evidence hợp lệ; không dùng tỷ lệ JSON parse được để thay accuracy. Lỗi chọn “tiền khách đưa” là lỗi field dù giá trị tồn tại trên ảnh.
 
 ## 17. API, demo và trải nghiệm sử dụng
 
 ### 17.1 Endpoint đích v1
 
-| Endpoint | Input / output | Trạng thái scaffold hiện tại |
+| Endpoint | Input / output | Trạng thái hiện tại |
 |---|---|---|
 | `GET /health/live` | Process liveness, version | Đã có, 200 |
-| `GET /health/ready` | Readiness theo model/OCR/config | Đã có, 503 vì chưa có model |
-| `POST /v1/vqa` | Multipart `image`, `question`, `mode` (`local` = chỉ student, `cascade` = student + fallback local) → Prediction | Validate input; 501 chưa cài inference |
-| `POST /v1/extract` | Multipart image + `mode` → extraction | Validate input; 501 chưa cài extraction |
+| `GET /health/ready` | Readiness theo model/OCR/config | Đã có: 503 `model_not_configured`/`model_loading`/`model_load_failed:<Type>`; 200 kèm `ServingIdentity` khi pipeline thật đã nạp (ADR-P6-002) |
+| `POST /v1/vqa` | Multipart `image`, `question`, `mode` (`cascade` mặc định = student + fallback local; `local` = chỉ student, ADR-P6-003), header `X-Access-Code` khi bật → `VqaResponse` | Đã nối pipeline thật (ADR-P6-002): 200 answered/abstained; 503 `model_not_ready` khi chưa nạp; 429 khi hàng chờ đầy |
+| `POST /v1/extract` | Multipart image + `mode` → `KieResponse` 4 trường | Đã có (ADR-P6-003): một lượt OCR, 4 câu hỏi chuẩn qua cùng cascade; 503 khi chưa nạp |
 | `GET /metrics` | Runtime counters/histograms, giới hạn nội bộ | Phase 6, chưa có |
 
 Namespace `/v1` là chuẩn thay cho `/vqa`/`/extract` không version của bản phác thảo. OpenAPI generated từ code, không viết một API contract khác không kiểm tra tương thích.
 
-Giới hạn upload: 10 MiB/file, 20 MP sau decode, một ảnh/request, MIME phải khớp bytes, bỏ EXIF và tên file client khỏi đường dẫn lưu. Giới hạn tổng multipart body tại reverse proxy trước parser; limit sau parsing trong app chưa bảo vệ toàn bộ lưu lượng đầu vào. Không hỗ trợ URL/path tùy ý trong v1 để tránh tải nội dung ngoài phạm vi.
+Giới hạn upload: 10 MiB/file, 20 MP sau decode, một ảnh/request, MIME phải khớp bytes, bỏ EXIF và tên file client khỏi đường dẫn lưu. Giới hạn tổng multipart body tại reverse proxy trước parser (v1: proxy local trong compose sau Tailscale Funnel, ADR-P6-001); limit sau parsing trong app chưa bảo vệ toàn bộ lưu lượng đầu vào. Không hỗ trợ URL/path tùy ý trong v1 để tránh tải nội dung ngoài phạm vi.
 
 Response đích có request ID, status, answer raw/final, source `student|teacher`, evidence, reason, model bundle version, latency; cost chỉ hiển thị nếu có quyền xem. Error envelope có code/message/request ID; không đưa secret, provider payload hoặc đường dẫn máy vào lỗi.
 
-HTTP: 400 malformed request, 413 quá lớn, 415 loại ảnh không hỗ trợ, 422 nội dung rỗng/không hợp lệ hoặc schema lỗi, 403 external không được phép, 429 overload/rate limit, 503 model/provider chưa sẵn sàng, 504 deadline; `200 + abstained` cho câu hỏi hợp lệ nhưng thiếu bằng chứng. 501 chỉ dùng lúc foundation chưa triển khai, phải được loại khỏi happy-path trước release.
+HTTP: 400 malformed request, 413 quá lớn, 415 loại ảnh không hỗ trợ, 422 nội dung rỗng/không hợp lệ hoặc schema lỗi, 403 external không được phép, 429 overload/rate limit, 503 model chưa sẵn sàng; `200 + abstained` cho câu hỏi hợp lệ nhưng thiếu bằng chứng, kể cả khi hết deadline 45 s (reason `request_deadline_exceeded`, ADR-P6-002). 501 chỉ dùng lúc foundation chưa triển khai, phải được loại khỏi happy-path trước release.
 
 ### 17.2 Quản lý tài nguyên
 
@@ -816,9 +818,11 @@ OCR cache dùng hash ảnh; online cache phải scope theo session/quyền ngư�
 
 ### 17.3 Demo
 
-Người dùng upload ảnh → chọn hỏi đáp/trích xuất → thấy kết quả và vùng evidence → thấy thông báo thiếu bằng chứng khi cần. Local là lựa chọn mặc định; `cascade` dùng fallback local trên cùng máy, không gửi ảnh đi. Demo không có chế độ cloud trong v1. Evidence overlay dùng đúng transformed coordinate space.
+Người dùng upload ảnh → chọn hỏi đáp/trích xuất → thấy kết quả và vùng evidence → thấy thông báo thiếu bằng chứng khi cần. Từ ADR-P6-003 `cascade` là mặc định (ngưỡng 1.0 đã freeze làm `local` gần như luôn abstain); cả hai chế độ đều chạy trên cùng máy, không gửi ảnh đi. Demo không có chế độ cloud trong v1. Evidence overlay dùng đúng transformed coordinate space.
 
 Demo hiển thị trạng thái model chưa nạp nếu `/health/ready` chưa pass; không dựng một hóa đơn mẫu với “kết quả chính xác” giả. Gradio không mở public share link tự động. Log UI không chứa API key, OCR đầy đủ hoặc ảnh.
+
+**Demo công khai v1 (ADR-P6-001):** client là trang tĩnh HTML/JS trong `web/`, host miễn phí trên Cloudflare Pages hoặc GitHub Pages, gọi thẳng API trên PC qua Tailscale Funnel; không có server trung gian. Người xem nhập mã truy cập do owner phát. Khi API không phản hồi hoặc chưa ready, trang hiện "Model đang offline" và bộ kết quả lưu sẵn có nhãn rõ "không phải inference trực tiếp", ngày chạy và release ID. Ảnh trong bộ lưu sẵn chỉ là hóa đơn tổng hợp mới sinh, dedup với OOD/ReceiptVQA, không thuộc dev/test/OOD; web không chứa ảnh dataset. Gradio (`app/demo.py`) giữ làm client local tùy chọn.
 
 ## 18. Ngân sách, năng lực tính toán và đo hiệu năng
 
@@ -909,18 +913,18 @@ Nếu chưa có Git commit, run chỉ là exploratory và ghi `git_commit=null`,
 | Dev CPU | Code/contracts/API foundation | Windows hoặc Linux, không cần model |
 | Research GPU | Train/eval offline | Linux/WSL2, một RTX 3060, environment pin |
 | Staging GPU | Test artifact và API thật | Cùng runtime production, dữ liệu mẫu có quyền |
-| Production/demo GPU | Demo v1 đã hạn chế phạm vi | Một Linux host, single GPU worker, private storage |
+| Production/demo GPU | Demo v1 đã hạn chế phạm vi | PC chủ dự án (Windows 11 + WSL2, RTX 3060), single GPU worker, private storage; bật theo khung giờ (ADR-P6-001) |
 
-PC nghiên cứu cũng có thể là host demo riêng tư nhưng không train đồng thời serving. Muốn public demo cần host ổn định hoặc lịch uptime rõ, reverse proxy, quyền dữ liệu và hạn mức; không mô tả một PC ngủ/tắt là dịch vụ always-on.
+PC nghiên cứu cũng có thể là host demo riêng tư nhưng không train đồng thời serving. Muốn public demo cần host ổn định hoặc lịch uptime rõ, reverse proxy, quyền dữ liệu và hạn mức; không mô tả một PC ngủ/tắt là dịch vụ always-on. V1 chọn PC làm host demo công khai theo khung giờ (§20.5); staging và production là cùng PC, phân biệt bằng release bundle và smoke trước khi mở Funnel.
 
 ### 20.2 Topology đích
 
 ```mermaid
 flowchart LR
-    Client[Browser hoặc API client] --> TLS[Reverse proxy - HTTPS - auth - limits]
-    TLS --> UI[Gradio]
-    TLS --> API[FastAPI single worker]
-    UI --> API
+    Client[Browser] --> Pages[Web client tĩnh - Pages]
+    Client -->|HTTPS ts.net| Funnel[Tailscale Funnel - TLS kết thúc trên PC]
+    Funnel --> Proxy[Reverse proxy local - body/timeout limits]
+    Proxy --> API[FastAPI single worker - mã truy cập, CORS, rate limit]
     API --> GPU[Student GPU runtime]
     API --> OCR[OCR CPU runtime]
     API --> Store[Private volume - cache và ledger]
@@ -930,7 +934,7 @@ flowchart LR
 
 Đóng gói GPU image sau khi environment validated; Torch/CUDA runtime image pin digest. Trọng số/model bundle mount read-only hoặc tải trong bước provisioning có hash, không kéo `main/latest` mỗi lần boot. Secrets inject qua environment/secret store ngoài image; container không chạy root nếu không có lý do kỹ thuật.
 
-Root Dockerfile/Compose hiện có chỉ là **CPU foundation**. `docker compose up --build` kiểm tra khởi động scaffold, chưa là lệnh deploy model v1. GPU compose, proxy và monitoring được hiện thực tại Phase 6 dựa trên host đích đã biết; không tạo config giả với domain, cert hoặc GPU lock chưa được xác minh.
+Root Dockerfile/Compose hiện có chỉ là **CPU foundation**. `docker compose up --build` kiểm tra khởi động scaffold, chưa là lệnh deploy model v1. GPU compose, proxy và monitoring được hiện thực tại Phase 6 dựa trên host đích đã biết; không tạo config giả với domain, cert hoặc GPU lock chưa được xác minh. Host đích v1 đã chốt là PC chủ dự án (§20.5).
 
 ### 20.3 Bundle phát hành nguyên tử
 
@@ -942,7 +946,7 @@ Không rollback riêng adapter mà giữ processor/router mới. Với single GP
 
 1. Chốt release candidate; CI pass, final evaluation và policy/data/license gates đạt.
 2. Build image từ lock, kiểm tra secrets và quyền dependency/model/data; registry nếu dùng phải private khi cần.
-3. Provision host GPU, kiểm tra driver/container toolkit, disk, firewall và TLS domain thực.
+3. Provision host GPU, kiểm tra driver/container toolkit, disk, firewall và TLS domain thực (v1: tên `*.ts.net` của Funnel trên PC, ADR-P6-001).
 4. Nạp bundle trên staging, kiểm tra `/health/ready` chỉ trả 200 sau khi model/OCR sẵn sàng và warmup pass.
 5. Chạy E2E local, authorized cascade, no-key mode, overload, malformed upload, API outage và 100-request stability.
 6. Backup metadata/ledger/config và verify restore; diễn tập rollback về bundle trước hoặc maintenance state nếu là release đầu.
@@ -950,6 +954,20 @@ Không rollback riêng adapter mà giữ processor/router mới. Với single GP
 8. Theo dõi 24 giờ đầu hoặc khung uptime demo công bố, giữ rollback artifact và chốt release report.
 
 Public repository/model/demo là ba quyết định phát hành riêng. License code do chủ dự án chọn trước khi public; code license không cấp lại quyền dataset, ảnh mẫu hoặc model weights. Tài liệu này không tự biến dự án thành sản phẩm được phép thương mại.
+
+### 20.5 Demo công khai miễn phí — ADR-P6-001 (01/12/2026)
+
+Ràng buộc owner: 0 chi phí hosting, không thêm thẻ thanh toán, không bắt buộc bật PC 24/7. Không nền tảng GPU nào đáp ứng cả ba (tra cứu 01/12/2026: GPU free lâu dài đều đòi thẻ, host CPU free không chạy được runtime CUDA/bf16 đã khóa), nên v1 dùng phương án lai:
+
+| Lớp | Lựa chọn | Ghi chú |
+|---|---|---|
+| Link cố định | Web client tĩnh `web/` trên Cloudflare Pages hoặc GitHub Pages | GitHub Pages free cần repo public; nếu repo chính private dùng Pages của Cloudflare hoặc repo public riêng chỉ chứa `web/` |
+| Inference | Docker Compose GPU trên PC: `api` (FastAPI + student + fallback local, wrap `cascade()` đã freeze), `ocr` (PaddleOCR CPU, lock riêng), reverse proxy local | 1 worker, GPU semaphore 1, hàng chờ 4 → 429; weights/bundle mount chỉ đọc, `release.json` có hash |
+| Đường vào | Tailscale Funnel, gói Personal miễn phí, HTTPS `*.ts.net` | TLS kết thúc trên PC theo tài liệu Tailscale; Funnel đang beta, băng thông có giới hạn không công bố |
+| Bảo vệ | Mã truy cập (hash trong `.env` local), rate limit, CORS chỉ origin web client, upload §17.1, không lưu ảnh | Trang tĩnh không giữ bí mật; log không chứa ảnh/OCR/câu hỏi/đáp án |
+| Khi PC tắt | Trang hiện offline + kết quả lưu sẵn trên ảnh tổng hợp mới | Ghi rõ không phải inference trực tiếp; không dùng ảnh dataset |
+
+Ảnh người dùng chỉ đi trình duyệt → relay Tailscale (mã hóa) → PC; adapter phái sinh ReceiptVQA (CC BY-NC-SA 4.0) không rời PC, demo phi thương mại. Owner tự tạo tài khoản Tailscale/Pages và tự push; assistant không tạo tài khoản, không publish. Đường nâng cấp khi owner chấp nhận thêm thẻ: cùng image trên GPU serverless bật theo request (Modal), cần ADR mới.
 
 ## 21. Vận hành, bảo mật và quản lý sự cố
 
@@ -963,10 +981,10 @@ Cảnh báo ban đầu: OOM bất kỳ; readiness fail liên tục >60s; provide
 
 ### 21.2 Dữ liệu và secrets
 
-- API key trong `.env`/secret store, không commit; `.env.example` chỉ placeholder. Rotate nếu bị lộ.
+- V1 không dùng API key nào (ADR-P5-004); `.env` chỉ chứa cấu hình không bí mật. Nếu sau này có provider external mới (cần ADR mới), key đặt trong `.env`/secret store, không commit; `.env.example` chỉ placeholder; rotate nếu bị lộ.
 - Dữ liệu, cache, checkpoints, raw logs và `.venv` không vào Git/Docker build context.
 - Phân quyền storage và backup; dữ liệu thực bảo vệ theo quyền truy cập và encryption của host/backup.
-- Endpoint công khai cần auth, rate limit, TLS, CORS allowlist, body-size và deadline ở proxy; API docs admin có thể giới hạn truy cập.
+- Endpoint công khai cần auth, rate limit, TLS, CORS allowlist, body-size và deadline ở proxy; API docs admin có thể giới hạn truy cập. V1 (ADR-P6-001): auth là mã truy cập do owner phát, CORS chỉ cho origin của web client tĩnh, `/docs` không mở qua Funnel.
 - Online uploads mặc định không persist. Research artifacts giữ theo source policy và nhu cầu tái lập, ghi `retention_until`/deletion procedure; deletion lan tới cache/derivatives/backup theo khả năng và chính sách đã công bố.
 - Không dùng ảnh/OCR chứa prompt injection làm chỉ dẫn cho service. Model không có tool filesystem/network tự do.
 
@@ -993,6 +1011,8 @@ Các mốc dùng ngày địa phương Việt Nam. Đây là kế hoạch, khôn
 | 6 | 28/12/2026–03/01/2027 | API/demo thật, Track B, final suite, deploy | G6 |
 | 7 | 04–10/01/2027 | Báo cáo, reproducibility/release package | G7 |
 | Dự phòng | 11–24/01/2027 | Sửa lỗi, thêm seed/ablation, phản hồi báo cáo | Không mở rộng scope khi core chưa xong |
+
+Thực tế: G0–G5 đạt sớm hơn kế hoạch (02/11–30/11/2026); Phase 6 bắt đầu 01/12/2026. Tiến độ hiện hành ở [STATUS](docs/STATUS.md).
 
 ### Phase 0 — Nền móng và xác nhận khả thi
 
@@ -1068,13 +1088,15 @@ Theo chỉ dẫn mới của chủ dự án, phần OCR reference/OOD khởi đ�
 
 ### Phase 6 — Sản phẩm, đánh giá cuối và deployment
 
-**Phụ thuộc:** G5; có host staging phù hợp.
+**Phụ thuộc:** G5; host đã chốt là PC chủ dự án (ADR-P6-001, §20.5).
 
-**Công việc:** gắn runtime vào API, Gradio evidence overlay, KIE bốn field + parser, auth/limits/logging, GPU container/proxy/monitoring; chạy final frozen suite và báo cáo slices; E2E/load tests; backup/rollback drills; deploy demo theo runbook.
+**Công việc:** gắn runtime vào API, web client tĩnh có evidence overlay (Gradio local tùy chọn), KIE bốn field + parser, auth (mã truy cập)/CORS/limits/logging, GPU container/proxy local/Funnel/monitoring trên PC; chạy final frozen suite và báo cáo slices; E2E/load tests; backup/rollback drills; deploy demo theo runbook.
 
-**Bàn giao:** API thật, demo thật, Track B metrics, final benchmark tables, release bundle, deployment verification.
+**Bàn giao:** API thật, demo thật (web client tĩnh + PC theo khung giờ), Track B metrics, final benchmark tables, release bundle, deployment verification.
 
-**G6:** không còn 501 trên happy-path; ready phản ánh đúng dependency; local chạy khi không có key; cascade không vượt policy; model inference qua container/host thật; smoke HTTPS/auth khi public; restore/rollback chứng minh được. Nếu chưa có host/domain, ghi “chưa deploy public”, không đánh dấu full deploy.
+**Final suite (ADR-P6-004):** test chỉ mở qua `_read_final_test` với grant đã xác minh cho đúng plan G5; gold test và reference OOD chỉ đọc sau `seal`. Một run duy nhất, có thể chia thành các phiên `--hours`. Mỗi phiên được ghi log và bị từ chối nếu môi trường lệch. `seal` từ chối nếu nguồn runner hoặc freeze đã đổi. Quy trình ở [runbook](docs/runbooks/FINAL_SUITE.md).
+
+**G6:** không còn 501 trên happy-path; ready phản ánh đúng dependency; local chạy khi không có key; cascade không vượt policy; model inference qua container/host thật; smoke HTTPS/auth khi public (v1: URL Funnel và web client tĩnh thật, mã truy cập, CORS, rate limit, trạng thái offline); restore/rollback chứng minh được. Nếu chưa có host/domain, ghi “chưa deploy public”, không đánh dấu full deploy. Với ADR-P6-001 ghi “public demo theo khung giờ, không 24/7”, không ghi always-on.
 
 ### Phase 7 — Báo cáo và bàn giao tái lập
 
@@ -1092,7 +1114,7 @@ Track B bốn trường, cascade và deploy vẫn thuộc **full deliverable** c
 
 ## 23. Cấu trúc repo và trách nhiệm file
 
-Cây dưới mô tả foundation đã dựng; các file triển khai nghiệp vụ sẽ được thêm đúng module khi qua từng phase. Thư mục giữ chỗ chỉ có marker/README, không chứa dataset/model giả.
+Cây dưới mô tả các thư mục chính hiện có (cập nhật 01/12/2026). Thư mục giữ chỗ chỉ có marker/README, không chứa dataset/model giả.
 
 ```text
 ViDocLens/
@@ -1108,28 +1130,36 @@ ViDocLens/
 ├── docker-compose.yml               # Local API + optional status demo
 ├── .github/workflows/ci.yml
 ├── configs/
-│   ├── base.yaml
+│   ├── base.yaml                    # Tóm tắt thiết kế (YAML không được code đọc, trừ filtering/teacher)
 │   ├── data/receiptvqa.yaml
 │   ├── ocr/paddleocr.yaml
-│   ├── teacher/openai.yaml
+│   ├── teacher/openai.yaml          # HISTORICAL Phase 2 (ADR-P5-004), không chạy live
 │   ├── student/qwen3_vl_2b.yaml
 │   ├── filtering/f1.yaml
 │   ├── eval/default.yaml
 │   ├── experiments/primary_k10.yaml
-│   └── serving/default.yaml
+│   ├── serving/default.yaml         # Tóm tắt; giá trị thật ở serving/api.py + routing freeze
+│   ├── student/phase3_gold_v2.json  # Config Pydantic thực thi
+│   ├── verifier/, ood/              # Đăng ký trước Phase 5
+│   ├── kie/synthetic_kie_v1.json    # Track B (ADR-P6-003)
+│   └── final_suite/runner_v1.json   # Final suite (ADR-P6-004)
 ├── src/vidoclens/
 │   ├── __init__.py, __main__.py, cli.py
 │   ├── common/                      # Config/hash/log/run metadata
 │   ├── contracts/                   # Pydantic canonical records
 │   ├── data/                        # Import/dedup/split/annotation access
 │   ├── ocr/                         # Engine/normalize/cache
-│   ├── teacher/                     # Provider/batch/cache/budget
+│   ├── teacher/                     # Teacher local Qwen; provider OpenAI Phase 2 (lịch sử)
 │   ├── filtering/                   # F0–F3 và label audit
+│   ├── distillation/                # Phase 4 silver training/report
 │   ├── student/                     # Collator/QLoRA/inference/export
 │   ├── verify/                      # Span matching/snap/router
 │   ├── eval/                        # Metrics/bootstrap/report
-│   └── serving/api.py               # HTTP boundary
-├── app/demo.py
+│   ├── kie/                         # Track B: câu hỏi, chuẩn hóa, dữ liệu tổng hợp, đánh giá
+│   ├── final_suite/                 # Runner final suite có grant/seal (ADR-P6-004)
+│   └── serving/                     # API, pipeline bọc cascade, OCR worker, smoke (ADR-P6-002)
+├── app/demo.py                      # Gradio client local tùy chọn
+├── web/                             # Web client tĩnh công khai (Phase 6, ADR-P6-001; chưa deploy)
 ├── prompts/                         # Prompt text được version
 ├── schemas/                         # JSON Schema sinh từ contracts
 ├── scripts/export_schemas.py
@@ -1142,16 +1172,16 @@ ViDocLens/
 │   ├── DATA_CARD.md, MODEL_CARD.md, DATA_GOVERNANCE.md
 │   ├── TEST_PLAN.md, RELEASE_CHECKLIST.md
 │   ├── experiments/TEMPLATE.md
-│   └── runbooks/DEPLOYMENT.md, INCIDENTS.md
+│   └── runbooks/DEPLOYMENT.md, INCIDENTS.md, FINAL_SUITE.md
 ├── data/                            # Raw/processed/splits/OCR cache, ignore payloads
 ├── cache/                           # Teacher cache + ledger, ignore payloads
 ├── artifacts/                       # Checkpoints/adapters/runs/releases
 ├── reports/                         # Tables/figures, review trước publish
 ├── notebooks/                       # EDA/analysis; logic chuẩn ở src
-└── infra/                           # GPU/proxy/ops config khi triển khai
+└── infra/                           # Locks, script cài runtime WSL; GPU compose/proxy khi triển khai
 ```
 
-`schemas/` được sinh từ Pydantic, không sửa tay rồi bỏ lệch code. YAML hiện là bản thiết kế có comment/status; chưa có runner đọc toàn bộ pipeline. Khi hiện thực config loader: validate typed schema, cấm unknown fields, resolve defaults, dump resolved config và hash. Env chỉ override runtime secrets/paths/policy được khai báo; không để biến môi trường âm thầm thay hyperparameter confirmatory run.
+`schemas/` được sinh từ Pydantic, không sửa tay rồi bỏ lệch code. YAML là bản tóm tắt thiết kế có comment/status, không có runner đọc toàn bộ pipeline; mỗi phase dùng config JSON Pydantic riêng. Nếu sau này thêm config loader chung: validate typed schema, cấm unknown fields, resolve defaults, dump resolved config và hash. Env chỉ override runtime secrets/paths/policy được khai báo; không để biến môi trường âm thầm thay hyperparameter confirmatory run.
 
 ## 24. Thao tác hiện tại và giao diện CLI tương lai
 
@@ -1170,7 +1200,7 @@ python -m venv .venv
 
 Trên Linux đổi interpreter thành `.venv/bin/python`. Chỉ tạo venv nếu chưa có hoặc muốn dựng lại; foundation hiện đã có `.venv` local để kiểm tra, không đưa lên Git. `doctor` hiện báo dependency/inference status, **chưa kiểm chứng driver/GPU**.
 
-Xuất schema: `python scripts/export_schemas.py`. Demo status tùy chọn: cài `.[demo]`, chạy API ở terminal khác rồi `python app/demo.py`. Docker CPU scaffold: `docker compose up --build`; thêm demo bằng `docker compose --profile demo up --build`. Docker phải được cài trên host; scaffold không tự cài Docker hoặc GPU driver.
+Serving thật (WSL, ADR-P6-002): lệnh ở [STATUS](docs/STATUS.md). Final suite: `python -m vidoclens.final_suite …` theo [runbook](docs/runbooks/FINAL_SUITE.md). Track B: `python -m vidoclens.kie.evaluate`. Xuất schema: `python scripts/export_schemas.py`. Demo status tùy chọn: cài `.[demo]`, chạy API ở terminal khác rồi `python app/demo.py`. Docker CPU scaffold: `docker compose up --build`; thêm demo bằng `docker compose --profile demo up --build`. Docker phải được cài trên host; scaffold không tự cài Docker hoặc GPU driver.
 
 ### 24.2 Teacher CLI đã triển khai và CLI đích
 
@@ -1190,38 +1220,40 @@ vidoclens cascade calibrate                  # Phase 5
 vidoclens release validate                   # Phase 6
 ```
 
-Mọi command đích nhận config path, run ID và output root; mặc định không ghi đè run hoàn tất. Có `--dry-run` cho thao tác tốn tiền/tạo dữ liệu lớn; resume không tạo lại nhãn đã cache; final evaluation yêu cầu frozen manifest.
+Phase 4–6 dùng module riêng: `python -m vidoclens.filtering`, `vidoclens.distillation`, `vidoclens.verify` (`pc`, `fallback`, `calibration`), `vidoclens.serving.smoke`, `vidoclens.kie.evaluate`, `vidoclens.final_suite`; lệnh đầy đủ ở runbook từng phase. Mọi command đích nhận config path, run ID và output root; mặc định không ghi đè run hoàn tất. Có `--dry-run` cho thao tác tốn tiền/tạo dữ liệu lớn; resume không tạo lại nhãn đã cache; final evaluation yêu cầu frozen manifest.
 
 ## 25. Rủi ro, quyết định mở và điều kiện chuyển hướng
 
 | Rủi ro / quyết định | Chủ trì và hạn | Cách xử lý |
 |---|---|---|
-| Archive/quyền ReceiptVQA chưa dùng được | Chủ dự án, 15/11/2026 | Kiểm tra link chính thức; liên hệ nếu cần; fallback gold riêng có quyền |
+| Archive/quyền ReceiptVQA chưa dùng được | Đã giải quyết 02/11/2026 | Archive chính thức đã audit, split containment freeze (ADR-017/020) |
 | Gap đã có prior art | Chủ dự án, Phase 0 rồi cập nhật trước báo cáo | Đổi cách phát biểu đóng góp; tập trung noise/causal controls/cost, không nhận “đầu tiên” |
-| Quyền output teacher để train chưa rõ | Chủ dự án, trước sinh training silver | Provider-neutral teacher; không export evaluation output lén sang train |
-| Student không vừa VRAM | Chủ dự án, G3 | Pixel/context cap, checkpointing, model nhỏ hơn; ghi chất lượng bị ảnh hưởng |
+| Quyền output teacher để train chưa rõ | Đã giải quyết bằng teacher local (ADR-014, ADR-P4-003) | Silver sinh bằng Qwen3-VL-4B local; không export output API sang train |
+| Student không vừa VRAM | Đã giải quyết ở G3 | Train peak reserved 3,3 GiB; serving student + fallback 9,13 GiB (≤11 GiB) |
 | OCR kém khiến filter loại nhãn đúng | Chủ dự án, G1/G4 | Đo oracle recall, audit false reject, giảm coverage claim, thử OCR candidate |
 | Filter giữ nhầm trường/confirmation bias | Chủ dự án, G4/G5 | Semantic checks, A2/A3 ablation, human audit; không gọi OCR agreement là truth |
-| P2 không hơn P1 | Chủ dự án, G4 | Báo kết quả âm, CI, retention/difficulty; không thử test nhiều lần đến khi thắng |
+| P2 không hơn P1 | Đã đo trên dev ở G4 (P2−P1-size +2,40 pp) | Final suite xác nhận một lần trên test; kết quả âm vẫn báo, không chạy lại để thắng |
 | Quyền/giá/model thay đổi ở campaign mới | Chủ dự án, trước external run mới | Đã xảy ra 30/11/2026: key OpenAI hết hạn; chuyển fallback local (ADR-P5-004). External mới cần ADR, grant và price check |
-| Fallback local không vượt student | Chủ dự án, P5-004a | Gate đăng ký trước; không đạt thì báo RQ4 không được hỗ trợ, không hạ gate |
+| Fallback local không vượt student | Đã qua gate P5-004a (61,71% so 42,94% dev_select) | Routing target không đạt (ADR-P5-005), ghi hạn chế |
+| Final suite bị lệch môi trường hoặc mã nguồn giữa các phiên | Chủ dự án, trong lúc chạy final suite | Phiên lệch môi trường bị từ chối; `seal` từ chối khi nguồn đổi; commit trước phiên 0, không pull/checkout tới khi seal |
 | Pretraining contamination không biết hết | Chủ dự án, mọi bảng benchmark | Nhóm known/unknown overlap, OOD mới; không hứa test hoàn toàn unseen |
 | Trễ lịch học/thi | Chủ dự án, review hằng tuần | Cắt extensions, dùng 2 tuần buffer, giữ trạng thái incomplete trung thực |
-| Host/domain triển khai chưa chọn | Chủ dự án, trước Phase 6 | Local private demo trước; public deploy chỉ khi có host và release gates |
+| Host/domain triển khai | Đã chốt 01/12/2026 (ADR-P6-001) | Web client tĩnh trên Pages + PC qua Tailscale Funnel, miễn phí, không thẻ, theo khung giờ; public deploy vẫn chỉ sau release gates. Rủi ro còn: PC tắt thì không inference, Funnel beta, điều khoản gói free đổi |
 | License code/weights/data công bố | Chủ dự án, trước public release | Kiểm tra riêng từng lớp quyền, ghi release checklist |
 
 **Những điều không được tự suy đoán:** số tiền ngân sách được duyệt, quyền thương mại, quyền truyền ảnh lên cloud, accuracy kỳ vọng như số đã đo, có sẵn Linux/Docker/CUDA, dataset tải được chỉ vì có link, và quyền gửi email/liên hệ tác giả thay chủ dự án.
 
 ## 26. Checklist bắt đầu triển khai và tài liệu nguồn
 
-### 26.1 Thứ tự làm tiếp sau foundation
+### 26.1 Thứ tự làm tiếp
 
-1. Hoàn tất access/license register và archive inventory; xác minh ReceiptVQA thực tế.
-2. Inventory GPU/Linux, chốt environment candidate; thử OCR tiếng Việt và student trên GPU thật.
-3. Viết ingestion/dedup/split, bảo vệ gold visibility và đưa manifest vào version control phù hợp quyền.
-4. Viết evaluator/metrics trước khi chạy baseline; kiểm tra multi-part answers và cluster bootstrap.
-5. Chốt pilot budget, quyền external và teacher role; triển khai client/cache/ledger.
-6. Tiến hành L1/L2 rồi core P1/P2; không nhảy thẳng vào UI khi chất lượng pipeline chưa đo.
+Các bước foundation → G5 đã hoàn tất. Thứ tự còn lại (chi tiết ở [STATUS](docs/STATUS.md)):
+
+1. Owner commit thay đổi Phase 6, cấp grant, chạy final suite theo phiên rồi `seal` và `score`.
+2. Docker GPU (api + ocr) + reverse proxy local; smoke qua URL Funnel thật.
+3. Bộ kết quả lưu sẵn trên ảnh tổng hợp mới; load 100 request; diễn tập backup/rollback.
+4. Deploy web client lên Pages + mở Funnel theo khung giờ; audit G6.
+5. Phase 7: báo cáo, data/model card hoàn chỉnh, gói tái lập.
 
 ### 26.2 Nguồn đã đối chiếu cho quyết định v1
 

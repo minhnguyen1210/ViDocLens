@@ -1,20 +1,25 @@
 # Configuration status
 
-Configuration readiness is per consumer. The Phase 2 teacher CLI reads its YAML
-and validates profile, prices and request-scoped permission artifacts. Phase 4
-`python -m vidoclens.filtering` reads `filtering/f1.yaml` through `FilterConfig`;
-its defaults are **not calibrated**. Freeze binds dev evidence and access-plan
-identity before holdout audit or training selection. Keep immutable run copies.
+Executable configs are typed JSON or YAML read by a specific consumer:
 
-`python -m vidoclens.teacher.local_labels config --snapshot ... --output ...` creates
-candidate `LocalTeacherConfig` defaults bound to an existing snapshot manifest.
-It does not download/approve a model or validate GPU compatibility. No permission
-template grants generation/training by default. See [local tools](../docs/PHASE4_LOCAL_TOOLS.md).
+| Config | Consumer |
+|---|---|
+| `student/phase3_gold_v*.json` | Phase 3 student plan (`StudentConfig`); copied into each frozen plan |
+| `filtering/f1.yaml` | `python -m vidoclens.filtering` (`FilterConfig`) |
+| `verifier/*.json` | Phase 5 verifier/fallback/routing selection rules, registered before metrics |
+| `ood/*.json` | Reference OOD v1/v2 and the AI spot-check protocol (Phase 5) |
+| `kie/synthetic_kie_v1.json` | Track B synthetic gold (ADR-P6-003); hash-bound, keep bytes exact |
+| `final_suite/runner_v1.json` | Final-suite registration (ADR-P6-004) |
+| `teacher/*` | Historical Phase 2 OpenAI benchmark (ADR-P5-004); cache replay only |
 
-Student/serving experiment candidates in this checkout are not proof of training
-or deployment. Integrate the PC Phase 3 consumer separately. Never invent resolved
-revisions, rights, prices or successful gate values to make a config load.
+The other YAML files (`base.yaml`, `data/`, `ocr/`, `student/qwen3_vl_2b.yaml`, `eval/`,
+`experiments/`, `serving/`) are human-readable summaries; no code reads them. Real
+serving settings live in `src/vidoclens/serving/api.py`, the routing freeze and
+environment variables (`VIDOCLENS_SERVING_ROOT`, `VIDOCLENS_OCR_PYTHON`,
+`VIDOCLENS_ACCESS_CODE_SHA256`, `VIDOCLENS_CORS_ORIGINS`,
+`VIDOCLENS_RATE_LIMIT_PER_MINUTE`, `VIDOCLENS_DISABLE_DOCS`); the Gradio demo reads
+`VIDOCLENS_API_BASE_URL` and `GRADIO_SERVER_NAME`.
 
-The lightweight API currently reads only `VIDOCLENS_EXTERNAL_ENABLED`; the demo
-reads `VIDOCLENS_API_BASE_URL` and `GRADIO_SERVER_NAME`. The teacher external client
-is separate from the still-unimplemented product inference backend.
+Never invent resolved revisions, rights, prices or successful gate values to make a
+config load. A registered config that already produced results is immutable; a change
+is a new version.

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ViDocLens</title>
+  <meta name="description" content="Hỏi đáp trên ảnh hóa đơn tiếng Việt với bằng chứng OCR; demo nghiên cứu phi thương mại.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>ViDocLens</h1>
+      <p>Hỏi đáp trên ảnh hóa đơn tiếng Việt, câu trả lời phải có bằng chứng trong ảnh.</p>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite">
+      <span class="dot"></span><span id="status-text">Đang kiểm tra máy chủ…</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="ask-title">
+      <h2 id="ask-title">Đặt câu hỏi</h2>
+      <form id="ask" novalidate>
+        <label class="file">
+          <span>Ảnh hóa đơn (JPEG, PNG, WEBP; tối đa 10 MiB)</span>
+          <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" required>
+        </label>
+        <label>
+          <span>Câu hỏi (không cần khi trích xuất)</span>
+          <input id="question" name="question" type="text" maxlength="1000"
+                 placeholder="Ví dụ: Tổng tiền thanh toán là bao nhiêu?" required>
+        </label>
+        <div class="row">
+          <label>
+            <span>Chế độ</span>
+            <select id="mode" name="mode">
+              <option value="cascade" selected>cascade: student, rồi model dự phòng local</option>
+              <option value="local">local: chỉ student</option>
+            </select>
+          </label>
+          <label>
+            <span>Mã truy cập</span>
+            <input id="code" name="code" type="password" autocomplete="off" maxlength="256">
+          </label>
+        </div>
+        <div class="row">
+          <button id="submit" type="submit">Hỏi</button>
+          <button id="extract" type="button">Trích xuất 4 trường</button>
+        </div>
+        <p id="form-error" class="error" role="alert" hidden></p>
+      </form>
+      <p class="note">
+        Ảnh được gửi qua HTTPS tới máy chủ GPU của chủ dự án, chỉ xử lý trong request và không lưu lại.
+        Không gửi ảnh chứa thông tin nhạy cảm. Demo nghiên cứu phi thương mại; câu trả lời có thể sai.
+      </p>
+    </section>
+
+    <section class="panel" aria-labelledby="result-title">
+      <h2 id="result-title">Kết quả</h2>
+      <div id="viewer" class="viewer" hidden>
+        <img id="preview" alt="Ảnh đã chọn">
+        <div id="boxes" class="boxes" aria-hidden="true"></div>
+      </div>
+      <div id="result" class="result" aria-live="polite">
+        <p class="muted">Chọn ảnh và đặt câu hỏi để xem câu trả lời cùng vùng bằng chứng.</p>
+      </div>
+    </section>
+
+    <section id="gallery-section" class="panel" aria-labelledby="gallery-title" hidden>
+      <h2 id="gallery-title">Kết quả lưu sẵn</h2>
+      <p class="note">
+        Không phải suy luận trực tiếp: đây là kết quả model đã chạy trước trên hóa đơn tổng hợp, kèm ngày
+        chạy và phiên bản. Dùng khi máy chủ GPU đang tắt.
+      </p>
+      <div id="gallery" class="gallery"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      Mô hình: Qwen3-VL-2B (QLoRA) + Qwen3-VL-8B local, verifier OCR. Không gửi dữ liệu tới dịch vụ AI
+      bên ngoài. <span id="identity"></span>
+    </p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

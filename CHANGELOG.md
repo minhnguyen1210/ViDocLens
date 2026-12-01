@@ -5,6 +5,54 @@ Ghi thay đổi đáng chú ý; tiến độ và evidence ở [STATUS](docs/STAT
 
 ## Unreleased
 
+### Phase 6 final-suite runner — local (01/12/2026)
+
+- ADR-P6-004: `vidoclens.final_suite` (check/authorize/prepare/ocr/students/teacher/seal/score), đăng ký
+  `configs/final_suite/runner_v1.json`; test vẫn khóa ở loader, chỉ mở bằng grant đã xác minh; gold sau seal.
+- Pilot GPU dev_select 12 QA trùng lịch sử 12/12 (P2/42, P1-full/42 step 96, teacher). Chưa chạy trên test/OOD.
+- Đồng bộ toàn repo với trạng thái Phase 6 (SOT v1.22): sửa các câu "chưa tích hợp serving", "scaffold",
+  "candidate" đã lỗi thời trong README, STATUS, SOT (§6, D05, §7.4, §8, §10, §13, §16, §17, §22–§26), DECISIONS
+  (trạng thái ADR cũ), MODEL_CARD, TEST_PLAN, runbook, README con, YAML tóm tắt, `app/demo.py`, `docker-compose.yml`.
+  Pilot dev_select cả 12 hệ thống × 12 QA khớp lịch sử 12/12.
+- Rà soát trước final suite: registration ghi đúng step G4 (96 hoặc 191) và luật phiên; `seal` niêm phong thêm
+  CLI/registration/loader/OCR client; `score` ghi hash scorer. SOT/README/DATA_ACCESS_REGISTER/TEST_PLAN đồng bộ ADR-P6-003/004.
+- Rà soát OpenAI (ADR-P5-004): không còn key trong `.env`, biến môi trường hay venv; gắn nhãn HISTORICAL cho các module
+  teacher OpenAI Phase 2; SOT bảng stack, §10, §21.2 và PHASE2_RESULTS ghi rõ OpenAI chỉ là lịch sử.
+- Chạy theo phiên: `--hours` cho ocr/students/teacher, `sessions.jsonl`, chặn phiên lệch môi trường, lệnh
+  `progress`; runbook `docs/runbooks/FINAL_SUITE.md`.
+- Runtime WSL đã cài: Docker, NVIDIA Container Toolkit, Tailscale. Script cài chạy được bằng root, đặt người
+  dùng đích qua `VIDOCLENS_USER`, không cần sudo.
+
+### Phase 6 Track B — local (01/12/2026)
+
+- Đăng ký trước `configs/kie/synthetic_kie_v1.json`; `kie.synthetic` render/dedup (201 tài liệu), `kie.normalize`,
+  `kie.evaluate` run/score; `/v1/extract` trả `KieResponse` (+2 schemas, 105); web client thêm nút trích xuất.
+- Track B một lượt `cascade` trên 201 tài liệu: exact tên 28,9%, địa chỉ 0,5%, ngày 90,0%, tổng tiền 53,7%; document exact 0%.
+- Script cài Docker/NVIDIA Container Toolkit/Tailscale cho WSL (`infra/scripts/install_wsl_runtime.sh`), owner chạy với sudo.
+
+### Phase 6 API protection and web client — local (01/12/2026)
+
+- ADR-P6-003: mặc định `cascade`; `X-Access-Code` (SHA-256 trong env), rate limit, CORS allowlist, tắt docs;
+  Track B gold = hóa đơn tổng hợp mới; final suite chạy một lần trước demo công khai.
+- Web client tĩnh `web/` (readiness, upload, overlay evidence, offline + bộ lưu sẵn rỗng), kiểm trên trình duyệt
+  với API FIXTURE. Docker GPU/Funnel chờ owner cài phần mềm hệ thống.
+
+### Phase 6 real serving — local (01/12/2026)
+
+- ADR-P6-002: `serving.pipeline`/`serving.runtime` bọc `cascade()` và các freeze G5; OCR worker riêng
+  (`serving.ocr_worker`/`ocr_client`, settings chung `ocr.paddle`); `VqaResponse` contract (+3 schemas,
+  103 tổng); API nạp nền, readiness thật, 503 thay 501 cho `/v1/vqa`, 429 khi quá tải; `serving.smoke`.
+- Smoke GPU 30 QA dev_calibrate khớp 30/30 OCR/student/fallback/routing, VRAM 9,13 GiB; API smoke uvicorn
+  200/503/403. Chưa Docker/Funnel/web client/Track B/final suite.
+
+### Phase 6 deployment decision — docs only (01/12/2026)
+
+- ADR-P6-001 / SOT v1.21 §20.5: demo công khai miễn phí, không thẻ — web client tĩnh (Cloudflare Pages
+  hoặc GitHub Pages) gọi inference thật trên PC qua Tailscale Funnel theo khung giờ; mã truy cập, CORS,
+  rate limit; trạng thái offline + kết quả lưu sẵn trên ảnh tổng hợp mới. Gradio thành client local tùy chọn.
+- Đồng bộ STATUS, README, runbooks, release checklist, test plan, data governance/access register, infra và
+  `configs/serving/default.yaml` (chú thích). Chưa có code `web/`, container GPU, tài khoản, URL hay deploy.
+
 ### Phase 4 complete — local (05/11/2026)
 
 - G4 pass 10/10; 9 matched runs × 191 updates, predictions/evaluations at step96/191, 12-result comparison and actual human review.

@@ -12,5 +12,5 @@ bootstrap_resamples: 2000
 confidence_level: 0.95
 seed: 42
 missing_prediction: error_and_zero_credit
-evaluation_split: dev
-test_manifest_sha256: null
+evaluation_split: dev   # test/OOD only via the final-suite runner (ADR-P6-004)
+test_manifest_sha256: null   # test membership is bound in artifacts/phase5/g5_v1/final_suite_plan.json

@@ -1,6 +1,6 @@
 # Data card — mẫu cần điền
 
-Bản đã điền: [ReceiptVQA rotated ingestion v1](data/RECEIPTVQA_ROTATED_V1.md), [containment split v1](data/RECEIPTVQA_CONTAINMENT_V1.md) và [Commons OOD seed v1](data/COMMONS_OOD_SEED_V1.md). Mẫu dưới giữ để dùng cho dataset/version mới.
+Bản đã điền: [ReceiptVQA rotated ingestion v1](data/RECEIPTVQA_ROTATED_V1.md), [containment split v1](data/RECEIPTVQA_CONTAINMENT_V1.md), [Commons OOD seed v1](data/COMMONS_OOD_SEED_V1.md) và [KIE tổng hợp v1](data/KIE_SYNTHETIC_V1.md). Reference OOD v2 được mô tả ở [kết quả Phase 5](PHASE5_RESULTS.md). Mẫu dưới giữ để dùng cho dataset/version mới.
 
 **NOT MEASURED / CHƯA KIỂM KÊ.** Đây là mẫu, không phải mô tả một dataset đã nhập thành công. Mỗi dataset version có bản sao data card riêng đi cùng manifest; quy tắc tại [DATA_GOVERNANCE.md](DATA_GOVERNANCE.md).
 

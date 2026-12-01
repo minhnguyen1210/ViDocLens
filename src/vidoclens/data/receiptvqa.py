@@ -36,7 +36,20 @@ class _SourceRow:
 
 def _read_split(path: Path, split: str, expected_hash: str | None = None) -> tuple[_SourceRow, ...]:
     if split not in {"train", "dev"}:
-        raise PermissionError("Only train/dev are enabled; test requires a future frozen evaluator")
+        raise PermissionError("Only train/dev are enabled; test opens only via the final-suite grant")
+    return _read_rows(path, split, expected_hash)
+
+
+def _read_final_test(path: Path, expected_hash: str, grant) -> tuple[_SourceRow, ...]:
+    """Test rows only for the preregistered final suite (ADR-P6-004); grant checked by caller."""
+    from vidoclens.final_suite.access import FinalSuiteGrant
+
+    if not isinstance(grant, FinalSuiteGrant) or not grant.verified:
+        raise PermissionError("test access needs a verified final-suite grant")
+    return _read_rows(path, "test", expected_hash)
+
+
+def _read_rows(path: Path, split: str, expected_hash: str | None) -> tuple[_SourceRow, ...]:
     try:
         if path.stat().st_size > MAX_BYTES:
             raise AnnotationLoadError("annotation archive exceeds size limit")

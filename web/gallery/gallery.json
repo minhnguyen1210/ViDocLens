@@ -1,0 +1,5 @@
+{
+  "protocol": "vidoclens_web_gallery_v1",
+  "note": "Empty until precomputed results on new synthetic receipts are generated (ADR-P6-001 item 5).",
+  "items": []
+}

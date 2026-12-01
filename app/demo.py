@@ -1,4 +1,4 @@
-"""Foundation UI. Talks only to the configured local API; never calls a teacher."""
+"""Optional local Gradio client (ADR-P6-001): shows API readiness only; never calls a model."""
 
 import os
 
@@ -17,11 +17,11 @@ def check_service() -> dict:
         return {"status": "unreachable", "error_type": type(exc).__name__}
 
 
-with gr.Blocks(title="ViDocLens — Foundation") as demo:
+with gr.Blocks(title="ViDocLens — trạng thái API") as demo:
     gr.Markdown(
         "# ViDocLens\n"
-        "Bộ khung dự án đã được dựng. OCR, student và teacher chưa được triển khai. "
-        "Ứng dụng hiện chỉ kiểm tra trạng thái API; chưa nhận ảnh hay tạo câu trả lời."
+        "Client local tùy chọn: chỉ kiểm tra trạng thái API. "
+        "Hỏi đáp và trích xuất dùng web client `web/` (demo công khai, ADR-P6-001)."
     )
     status = gr.JSON(label="API readiness")
     gr.Button("Kiểm tra API").click(check_service, outputs=status)

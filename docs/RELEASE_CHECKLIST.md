@@ -27,5 +27,6 @@
 - [ ] Backup đã restore thử; rollback toàn bundle về release trước đã diễn tập.
 - [ ] Upload tạm/cache có retention và cleanup, kể cả khi request lỗi.
 - [ ] Lưu URL/môi trường đích, release ID, log smoke, known issues, người chịu trách nhiệm và ngày phát hành.
+- [ ] Demo công khai (ADR-P6-001): smoke qua URL Funnel và web client tĩnh thật; sai mã truy cập bị chặn, CORS chỉ origin web client, `/docs` không công khai; trạng thái offline và nhãn "kết quả lưu sẵn" đúng; ghi "theo khung giờ, không 24/7"; web không chứa ảnh dataset hay adapter.
 
 Không đánh dấu checklist bằng việc file/config tồn tại; mỗi gate cần kết quả hoặc artifact chứng minh.

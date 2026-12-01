@@ -5,19 +5,19 @@ Ngày khởi tạo: 02/11/2026. [SOURCE_OF_TRUTH.md](../SOURCE_OF_TRUTH.md) là 
 | ID | Trạng thái | Quyết định | Lý do / hệ quả |
 |---|---|---|---|
 | ADR-001 | Chấp nhận | Một tài liệu chuẩn: `SOURCE_OF_TRUTH.md`; overview được bảo toàn làm lịch sử | Không duy trì hai bản thiết kế có thẩm quyền ngang nhau |
-| ADR-002 | Chấp nhận | Modular monolith Python; FastAPI phục vụ API, Gradio phục vụ demo | Phù hợp một người triển khai và một GPU; giữ module boundary để thay backend |
+| ADR-002 | Chấp nhận; demo công khai thay bằng web client tĩnh (ADR-P6-001), Gradio còn là client local | Modular monolith Python; FastAPI phục vụ API, Gradio phục vụ demo | Phù hợp một người triển khai và một GPU; giữ module boundary để thay backend |
 | ADR-003 | Chấp nhận | Tách pipeline offline khỏi request online | Huấn luyện, OCR corpus và sinh nhãn không chạy trong lifecycle request |
 | ADR-004 | Chấp nhận | JSONL cho record trao đổi, Parquet cho phân tích lớn, SQLite cho ledger/cache metadata | Truy vết đủ dùng; chưa cần hệ thống phân tán hay vector database |
 | ADR-005 | Chấp nhận | OCR support là bằng chứng phụ trợ, không phải chứng nhận đáp án đúng | Chuỗi có trên ảnh vẫn có thể thuộc sai trường; OCR cũng có lỗi |
-| ADR-006 | Chấp nhận | Mặc định `local`, external off; yêu cầu cho phép gửi dữ liệu tường minh | Cascade không được tự gửi ảnh ra ngoài khi local yếu hoặc gặp lỗi |
+| ADR-006 | Chấp nhận; mặc định đổi sang `cascade` local (ADR-P6-003), external vẫn tắt (ADR-P5-004) | Mặc định `local`, external off; yêu cầu cho phép gửi dữ liệu tường minh | Cascade không được tự gửi ảnh ra ngoài khi local yếu hoặc gặp lỗi |
 | ADR-007 | Chấp nhận | Không huấn luyện từ output dịch vụ khi quyền sử dụng chưa rõ | Tách quyền inference và quyền dùng output cho student; ý kiến người hướng dẫn không thay thế điều khoản áp dụng |
 | ADR-008 | Chấp nhận | Test/OOD chỉ dùng sau khi đóng băng cấu hình | Tránh lựa chọn prompt, threshold hoặc checkpoint từ kết quả test |
 | ADR-009 | Chấp nhận | Release gồm base model + adapter + processor + verifier + schema + config tương thích | Rollback cả bundle, tránh ghép adapter với sai base revision |
-| ADR-010 | Chờ đo | Chọn student/OCR chính | Tên candidate trong config không chứng minh tương thích, chất lượng hay vừa VRAM |
+| ADR-010 | Đã giải quyết: student Qwen3-VL-2B (G3, ADR-026), OCR PaddleOCR PP-OCRv5 CPU (ADR-018, Phase 5 freeze) | Chọn student/OCR chính | Tên candidate trong config không chứng minh tương thích, chất lượng hay vừa VRAM |
 | ADR-011 | Đã chốt phạm vi Phase 2 — ADR-025 | Snapshot benchmark/fallback, price cards và cap 20 USD | Live dev evidence/role freeze ngày 03/11/2026; không mở quyền label export hoặc serving |
 | ADR-012 | Chấp nhận — 02/11/2026 | Adapter ReceiptVQA giữ raw CSV, dùng qid có namespace dataset/version + image_id/question_id; chưa tự chuyển newline thành `¡sep¿` | Audit ZIP hash `226f7dcc6421115da254b2809dc9ebfd138be0c2f175a9c1c12f7a46ae6127ea`: question_id lặp giữa ảnh, cột index reset theo split, train có 879 answer chứa newline và 0 literal separator; SOT §11.1 đã bổ sung, scorer parity vẫn mở |
 | ADR-013 | Chấp nhận — 02/11/2026 | Định vị đóng góp là thực nghiệm có kiểm soát; không nhận novelty riêng cho validated distillation/cascade | Matrix 12 công trình trong LITERATURE, đặc biệt DocVAL; SOT §4 cập nhật. Hidden gold vẫn không vào teacher/filter; không đổi RQ hoặc bắt buộc train CoT |
-| ADR-014 | Chấp nhận phương án, candidate chưa kiểm chứng — 02/11/2026 | Nhánh label teacher local Qwen3-VL-4B-Instruct khi quyền output API chưa rõ; load luân phiên với student | Model card/API khai báo Apache-2.0; access register ghi observed revision và gate. SOT §10.4 cập nhật. Chưa tải weights, chưa cấp quyền ảnh, chưa bật API; nếu pilot fail giữ gold-only và RQ2 chưa hoàn tất |
+| ADR-014 | Chấp nhận — 02/11/2026; candidate đã qua pilot gate và sinh silver ở Phase 4 (ADR-P4-003) | Nhánh label teacher local Qwen3-VL-4B-Instruct khi quyền output API chưa rõ; load luân phiên với student | Model card/API khai báo Apache-2.0; access register ghi observed revision và gate. SOT §10.4 cập nhật. Chưa tải weights, chưa cấp quyền ảnh, chưa bật API; nếu pilot fail giữ gold-only và RQ2 chưa hoàn tất |
 | ADR-015 | Chấp nhận — 02/11/2026 | Loader annotations dùng question contract không trường gold, manifest theo receipt/group gắn archive hash; gold training và gold evaluator tách API | SOT §7.4; source labels không bị serialize sang teacher/silver. Manifest phủ toàn selected split; test chưa mở trước frozen runner. Chưa tạo split thực hoặc coi receipt-only grouping là image dedup |
 | ADR-016 | Chấp nhận — 02/11/2026 | Triển khai `strict_nfc_v1` với multiset F1, ANLS ngưỡng strict 0,5, max full references; missing/abstain/error giữ denominator | SOT §14.1; scorer nguồn tại commit cố định có set F1/mean references nên khác protocol. Official parity vẫn mở; giữ metric dự án và metric nguồn tách tên, không đổi primary EM |
 | ADR-017 | Chấp nhận cho pilot kỹ thuật — 02/11/2026 | Dùng rotated_images.zip chính thức, mapping aliases đuôi file tường minh; chọn train pilot theo exact-byte groups tránh dev/test | Chủ dự án cho phép tải/cài. Hash/source và 7 aliases đã lưu; 15 nhóm trùng xuyên split cần quarantine 19 ảnh train theo SOT §7.3. Chưa nhận official preprocessing parity hoặc coi byte dedup thay near-dedup; SOT §7.2 cập nhật |
@@ -42,7 +42,7 @@ Bằng chứng ADR-022: Linux **223 passed**, Windows **216 passed/7 skipped**, 
 
 ## ADR-023 — Teacher có gate quyền, cache và ledger trước API pilot (02/11/2026)
 
-- **Trạng thái:** chấp nhận triển khai local theo yêu cầu Phase 2; model/permission/role vẫn là candidate hoặc pending.
+- **Trạng thái:** chấp nhận triển khai local theo yêu cầu Phase 2; model/permission/role vẫn là candidate hoặc pending tại thời điểm này (chốt ở ADR-025; thay bằng local ở ADR-P5-004).
 - **Vấn đề:** không để retry/concurrency/cache gây vượt budget, không đưa gold vào request hoặc dùng evaluation output để huấn luyện.
 - **Quyết định:** Pydantic contracts, Responses REST qua httpx optional, SQLite transactions lưu identity/raw/parsed/checksum và từng attempt; cap integer micro-USD, unknown charge giữ reservation. Reserve full documented model input limit ở tier đắt nhất + max output. Không lấy token estimate chưa kiểm chứng làm safety bound. Retry bounded, Retry-After dài thì dừng; crash không auto-release. Batch reserve toàn shard trước upload, custom_id theo request hash, đối soát output/error terminal trước retry phần chưa chạy.
 - **Dữ liệu/thí nghiệm:** 50 G10 train integration đã exposed ở Phase 1; 100 component dev_select seed42, question-only. Cùng tập cho A1/A2/A3 mạnh và A5 model rẻ với prompt A3, không mở test/OOD. Prompt v2 giữ newline/raw text; không ép literal separator từ paper vào archive CSV.
@@ -73,7 +73,7 @@ Bằng chứng ADR-022: Linux **223 passed**, Windows **216 passed/7 skipped**, 
 
 ## ADR-026 — Protocol student gold-only Phase 3 (03/11/2026)
 
-- **Trạng thái:** chấp nhận protocol trước dev predictions; G3 còn phải chạy thực tế. Chủ dự án yêu cầu hoàn thành Phase 3; không cấp thêm paid API hoặc quyền publish.
+- **Trạng thái:** chấp nhận protocol trước dev predictions; G3 đạt sau đó ngày 03/11/2026. Chủ dự án yêu cầu hoàn thành Phase 3; không cấp thêm paid API hoặc quyền publish.
 - **Dữ liệu:** toàn G10 containment v1, 454 ảnh/405 nhóm/3.053 QA; dev cùng 100 nhóm/666 QA Phase 2. Train loader chỉ nhận gold G10; inference dev không nhận gold. Không dùng API output, test/OOD/audit/dev_calibrate.
 - **Budget:** một epoch hoàn chỉnh, 191 updates × ba seed 17/42/2026; microbatch1, accumulation16 (cuối13), LR1e-4, AdamW weight_decay0.01, cosine/warmup ceil(3%), clip1.0, rank8/alpha16/dropout0.05. Khóa trước khi biết L1/L2 quality; không giảm còn vài bước rồi gọi là baseline. k5/k25/k100 và model phụ là extensions theo SOT.
 - **Input:** Qwen3-VL-2B revision đã tải, NF4 double quant, BF16 autocast, SDPA, pixel cap262144/context2048/output128. Prompt concise v1 cố định, giữ raw answers/digits; mỗi QA một example. Processor không truncate; tokenization/prefix mismatch phải fail.
@@ -120,7 +120,7 @@ Bằng chứng ADR-022: Linux **223 passed**, Windows **216 passed/7 skipped**, 
 
 ## ADR-P4-003 — Tích hợp trên main G3 và protocol chạy thật (03/11/2026)
 
-- **Trạng thái:** triển khai xong local; G4 pass 10/10 ngày 05/11/2026. [Báo cáo](PHASE4_RESULTS.md) và checksum evidence nằm trong G4 report. Không stage/commit/push; CI, release và serving chưa xác nhận.
+- **Trạng thái:** triển khai xong local; G4 pass 10/10 ngày 05/11/2026. [Báo cáo](PHASE4_RESULTS.md) và checksum evidence nằm trong G4 report. Tại thời điểm này chưa stage/commit/push; sau đó owner push `f91c2df`. Serving nạp ở ADR-P6-002.
 - **Bảo toàn:** main `0060c32`, nhánh nguồn `2fa55cd`; nhập bằng working-tree patch, không stage/commit/push. Snapshot checksum1.523files/1.222.982.190bytes gồm artifacts Phase3, frozen split và PROJECT_OVERVIEW tại `artifacts/phase4/integration_baseline_v1/preservation.json`. Runtime/trainer cũ giữ nguyên để G3 source replay vẫn hợp lệ.
 - **Quyết định:** SOT §11.6 khóa cohort666QA, pilot capability/quality gate, grid selection trước output và191update matched silver sampler. Module distillation tái dùng core Phase3, kiểm actual artifacts/exposures và đóng gate bằng evidence.
 - **Đánh đổi:** L2 cuối epoch13QA; silver arms cần16 để literal1:1. Chênh3exposures, không đổi updates/hyperparameters; primary P2/P1-size khớp ngân sách updates/exposures và gold order; FLOPs/wall time thực tế có thể khác theo ảnh/target, L2 là secondary có hạn chế được công bố. Selected-checkpoint exposures không được khai là toàn191updates nếu chọn96.
@@ -152,6 +152,180 @@ Thay thế ADR nào:
 ```
 
 Những thay đổi bắt buộc có ADR: đổi bài toán chính, nguồn gold, split, preprocessing metric, teacher/student, policy dữ liệu ra ngoài, tiêu chí nhận release hoặc cắt một đầu ra cam kết.
+
+## ADR-P6-004 — Runner final suite một chiến dịch, niêm phong trước khi mở gold (01/12/2026)
+
+- **Trạng thái:** chấp nhận; owner yêu cầu "Bắt đầu viết runner" ngày 01/12/2026 (ADR-P6-003 mục 4).
+  Runner đã viết và test; **chưa có grant thực thi, chưa model nào chạy trên test/OOD**.
+- **Đăng ký trước:** `configs/final_suite/runner_v1.json` (bind SHA plan `1e0e8758…`): membership test
+  (950 ảnh, partition test của frozen plan) và OOD v2 (2.014 QA); input từng hệ thống; hệ thống dẫn xuất
+  P3-check/P3-snap/P4 trên P2/42; luật chấm; cấm chỉnh sau khi thấy output. Luật mới duy nhất so với G5:
+  câu OOD không trả lời được loại khỏi strict EM và báo riêng tỷ lệ từ chối đúng (SOT §7.5 dùng chúng cho
+  phân tích sản phẩm), ghi trước khi có output.
+- **Quy trình (`python -m vidoclens.final_suite …`):** `check` (mọi hash plan/freeze/evaluator/OOD/split và
+  12 checkpoint đúng step G4 đã chọn) → `authorize` (owner ghi lệnh cho phép, một grant/run) → `prepare`
+  (câu hỏi test không nhãn + OOD bỏ reference) → `ocr` (CPU, chạy song song được) → `students` (12 hệ thống,
+  batch 1, từng hệ thống một trên GPU) → `teacher` → `seal` (đủ mọi câu, nguồn không đổi, replay
+  verifier/routing đã freeze → P3/P4, băm mọi file) → `score` (mở gold test chỉ khi seal hợp lệ).
+  Mỗi stage ghi nối thêm và chạy tiếp được; lỗi từng câu giữ trong mẫu số.
+- **Mở khóa test:** `data/receiptvqa._read_split` vẫn từ chối test; thêm `_read_final_test` chỉ nhận
+  `FinalSuiteGrant` đã xác minh. Gold test chỉ đọc qua `access.test_gold` sau seal.
+- **P4 replay:** `cascade()` đã freeze với backend phát lại câu trả lời teacher đã niêm phong; không tính
+  hàng đợi/latency (như calibration), chi phí = GPU-giây sinh của teacher.
+- **Pilot kỹ thuật (01/12/2026, `artifacts/phase6/final_suite_pilot_v1`, 12 QA dev_select đầu theo qid, không grant,
+  không test/OOD, không chấm):** đủ stage prepare→ocr→students→teacher→seal; P2/42 12/12 và P1-full/42
+  (checkpoint step 96 do G4 chọn) 12/12 trùng predictions lịch sử; teacher 12/12 trùng `fallback_pilot_v1`.
+- **Bổ sung 01/12/2026 — chạy theo phiên 3–4 giờ (owner yêu cầu chia nhỏ thay vì chạy liền 33–40 giờ):**
+  `ocr`/`students`/`teacher` nhận `--hours`. Hết giờ thì dừng giữa hai câu, lần gọi sau chạy tiếp; quy tắc
+  kết quả không đổi (batch 1, mỗi câu độc lập). Mỗi phiên ghi `sessions.jsonl`. Phiên bị từ chối nếu
+  Python/package/GPU khác lúc `prepare`. Driver/kernel đổi thì được ghi `environment_drift` trong
+  `seal.json` để công bố. `seal` từ chối nếu có phiên lệch môi trường, và niêm phong luôn `sessions.jsonl`.
+  `progress` báo số câu đã xong và số giờ còn lại, không mở gold.
+  Kiểm GPU trên `final_suite_pilot_v3` (dev_select): phiên 0,013 giờ dừng ở 4/12, phiên sau chạy nốt 8,
+  trùng lịch sử 12/12. Lịch khoảng 10–12 phiên ở [runbook](runbooks/FINAL_SUITE.md).
+- **Chưa làm:** cấp grant và chạy thật (ước tính khoảng 33–40 giờ GPU+CPU, chưa đo); không chạy song song serving.
+
+## ADR-P6-003 — Chốt các lựa chọn còn mở của Phase 6 (01/12/2026)
+
+- **Trạng thái:** chấp nhận; owner ủy quyền ngày 01/12/2026 ("xem xét và chọn ra phương án tốt nhất và
+  tiếp tục … hoàn thiện phase 6").
+- **1. Chế độ mặc định = `cascade`** (API và web client). Lý do: routing đã freeze ngưỡng 1.0 có local
+  coverage 0% trên dev_calibrate, nên `local` gần như luôn abstain; `cascade` chính là operating point
+  P4 đã đăng ký. `local` vẫn chọn được và vẫn không gọi fallback. Không đổi ngưỡng hay luồng routing.
+- **2. Bảo vệ endpoint công khai (ADR-P6-001 mục 4):** header `X-Access-Code`, server chỉ giữ SHA-256
+  trong `VIDOCLENS_ACCESS_CODE_SHA256`; khi biến này có giá trị, mọi `/v1/*` cần mã đúng (401 nếu sai).
+  Rate limit cửa sổ trượt toàn server `VIDOCLENS_RATE_LIMIT_PER_MINUTE` (mặc định 12/phút, vượt → 429)
+  cộng hàng chờ 4. CORS chỉ cho các origin trong `VIDOCLENS_CORS_ORIGINS`; mặc định không có origin
+  nào. `VIDOCLENS_DISABLE_DOCS=1` tắt `/docs` và `/openapi.json` khi mở Funnel. So sánh mã bằng
+  `hmac.compare_digest`; không log mã.
+- **3. Track B gold:** bộ KIE **tổng hợp mới** sinh bằng renderer dự án (`data/synth_receipts.py`) với seed
+  đăng ký mới, dedup với OOD v2 và ReceiptVQA, nhãn 4 trường lấy đúng chữ renderer đã vẽ (kèm box).
+  Đăng ký protocol, câu hỏi chuẩn và cỡ mẫu trước mọi lượt model; báo cáo ghi rõ "tổng hợp, không phải
+  hóa đơn thật". Không dùng SROIE/CORD (đã thuộc OOD đăng ký trước) hay ReceiptVQA test.
+- **4. Thứ tự GPU:** final suite chạy **một lần** bằng runner riêng sau khi runner được test bằng fixture;
+  một job GPU tại một thời điểm, không serving song song; kết quả không dùng để chỉnh bất cứ thứ gì.
+  Track B eval và final suite đều xong trước khi mở demo công khai.
+- **5. Docker GPU:** máy chưa có Docker/NVIDIA Container Toolkit/Tailscale và cài cần sudo của owner;
+  owner cài theo runbook, sau đó mới viết/build/smoke image (không viết config GPU chưa kiểm chứng).
+- **Không đổi:** freeze verifier/routing/fallback/student, split, OOD, final suite plan.
+- **Hiện thực Track B (01/12/2026):** `/v1/extract` chạy một lượt OCR rồi 4 câu hỏi chuẩn
+  (`kie/questions.py`, test bằng nhau với đăng ký) qua cùng `cascade()`; mỗi câu có deadline routing
+  riêng; `raw` giữ nguyên, `normalized` theo luật đăng ký (null khi mơ hồ), tiền tệ chỉ khi có ký hiệu,
+  không điền múi giờ. Bộ gold: 240 render → 233 đủ trường → dedup loại 32 (đều trùng bố cục với lát A
+  OOD, 0 với ReceiptVQA) → **201 tài liệu** ([data card](data/KIE_SYNTHETIC_V1.md)).
+  Kết quả một lượt `cascade` (`artifacts/phase6/kie_eval_v1/score.json`, 201 tài liệu tổng hợp, không đọc gold khi chạy): exact raw / coverage / selective exact — tên 28,9% / 34,3% / 84,1%; địa chỉ 0,5% / 4,0% / 12,5%; ngày 90,0% / 97,5% / 92,3%; tổng tiền 53,7% / 58,2% / 92,3%; chuẩn hóa đúng: ngày 64,2%, tổng tiền 30,8% (luật null khi mơ hồ); document exact 0% (2 complete/198 partial/1 abstained). Mọi trường answered đều đến từ fallback 8B qua verifier (ngưỡng 1.0), có evidence 100%. Phần lớn abstain là `teacher_verification_failed` (địa chỉ 193/201, tên 132/201): verifier từ chối câu trả lời của fallback; nguyên nhân (nghi do địa chỉ/tên nhiều dòng, thiếu nhãn trường) chưa phân tích từng mẫu. p50/p95 22,6/26,6 s mỗi tài liệu. Kết quả âm trên địa chỉ được báo nguyên trạng; không chỉnh câu hỏi/verifier sau khi xem (đăng ký cấm).
+- **Cài phần mềm hệ thống:** owner yêu cầu assistant cài; assistant soạn `infra/scripts/install_wsl_runtime.sh`
+  (repo apt chính thức). Ban đầu dự định owner chạy với sudo; tài khoản WSL `vidoclens` bị khóa mật khẩu và không
+  thuộc nhóm sudo, nên script được chạy bằng `wsl -u root` (đã cài 01/12/2026: Docker 29.10.1, toolkit 1.20.2,
+  Tailscale 1.104.7). Owner tự đăng nhập Tailscale, bật HTTPS và quyền Funnel; assistant không gõ mật khẩu.
+
+## ADR-P6-002 — Serving thật bọc cascade đã freeze (01/12/2026)
+
+- **Trạng thái:** chấp nhận khi triển khai theo chỉ dẫn owner "bắt đầu" bước nối model thật vào API.
+  Chưa Docker, chưa Funnel/web client, chưa mã truy cập/CORS, chưa Track B, chưa đo tải 100 request.
+- **Vấn đề:** API là scaffold 501. Phase 6 phải nạp đúng các freeze G5 mà không sửa file thuộc
+  implementation hash của verifier/routing/fallback; OCR (Paddle) và ML (Torch) có lock riêng (D04).
+- **Quyết định:**
+  1. `serving.pipeline.OnlinePipeline` gọi `verify.runtime.cascade()` nguyên trạng; `serving.runtime`
+     nạp `verifier_freeze_v2`, `routing_freeze_v1`, `fallback_freeze_v1` và student G4 (P2 seed42
+     step191 qua `verify.pc.context`), kiểm manifest/hash/binding và fail closed nếu lệch.
+  2. **Định danh online:** contract đã freeze chỉ nhận `SilverSample`, nên request được bọc trong
+     namespace dự trữ `ONLINE_ARCHIVE_SHA256 = sha256("vidoclens:online-request-namespace:v1")`, không
+     phải archive thật; `source_split="test"` chỉ mang nghĩa held-out, không dùng để chọn gì. Bản ghi
+     online chỉ tồn tại trong request, không ghi vào data/cache/pool.
+  3. **Ảnh:** EXIF transpose → RGB → PNG; OCR, student và fallback đọc đúng một file này; tọa độ evidence
+     chuẩn hóa trong không gian đó (`coordinate_space=exif_rgb_normalized`).
+  4. **OCR:** worker riêng trong venv OCR (`serving.ocr_worker`, JSON lines qua stdio), settings dùng
+     chung `ocr.paddle` = calibration; worker phải báo preprocessing hash trùng bundle OCR đã freeze
+     (test so với `calibration_ocr_v1`), nếu không thì không ready.
+  5. **GPU:** một process nạp fallback trước (kernel mặc định như lúc freeze) rồi student (math SDPA,
+     deterministic như Phase 3); `TorchModes` đặt lại cờ kernel theo engine mỗi lượt sinh.
+  6. **API:** pipeline nạp nền khi có `VIDOCLENS_SERVING_ROOT` + `VIDOCLENS_OCR_PYTHON`; readiness 503
+     tới khi xong; `/v1/vqa` trả `VqaResponse` (schema), 503 `model_not_ready` thay 501, 429 khi quá
+     1 + 4 request; GPU một request mỗi lúc; lỗi chỉ trả mã, không trace/đường dẫn. `/v1/extract` giữ 501 tại bước này (hiện thực ở ADR-P6-003).
+  7. **Deadline:** `request_timeout_seconds=45` của routing tính từ đầu request; nếu OCR + student đã
+     vượt, không gọi fallback, trả abstain `request_deadline_exceeded`.
+  8. Chế độ mặc định API vẫn `local` (owner chưa chốt); với ngưỡng 1.0 đã freeze, `local` gần như luôn
+     abstain, `cascade` là đường trả lời thực tế.
+- **Bằng chứng (01/12/2026, WSL `vidoclens-ml-repro` + `vidoclens-ocr-repro`, RTX 3060):**
+  `artifacts/phase6/serving_smoke_v1` — 30 QA đầu theo qid của dev_calibrate (6 tài liệu, không đọc
+  gold): OCR 6/6 tài liệu trùng span/box/score với `calibration_ocr_v1`; student 30/30 và fallback
+  30/30 trùng raw answer của `calibration_student_v1`/`calibration_teacher_v1`; kết quả cascade
+  end-to-end 30/30 trùng replay verifier freeze trên teacher đã freeze (18 answered/12 abstained).
+  Nạp 2B + 8B cùng process: đỉnh reserved 9,13 GiB (≤ 11 GiB, không cần nạp luân phiên); nạp 273 s
+  gồm kiểm hash snapshot; end-to-end p50 11,5 s/p95 14,8 s (OCR CPU ~7–10 s chiếm phần lớn).
+  `artifacts/phase6/api_smoke_v1` — uvicorn thật: readiness 503 `model_loading` → 200 kèm identity;
+  `/v1/vqa` cascade 200 (10,8 s), local 200 `local_only` (9,9 s); `allow_external=true` → 403.
+  dev_calibrate đã dùng chọn routing: đây là kiểm chứng kỹ thuật, không phải ước lượng độ chính xác.
+- **Không đổi:** verifier/routing/fallback/student, prompt, ngưỡng, split; không API ngoài; không chạy
+  test/OOD.
+
+## ADR-P6-001 — Demo công khai miễn phí: web client tĩnh + GPU trên PC qua Tailscale Funnel (01/12/2026)
+
+- **Trạng thái:** chấp nhận theo chỉ dẫn chủ dự án ngày 01/12/2026 ("tôi chấp nhận với phương án trên
+  … vừa muốn free và không cần thẻ"). Đây là **kế hoạch triển khai Phase 6**: chưa có code, container,
+  URL hay smoke; không đánh dấu deploy.
+- **Vấn đề:** SOT §25 để mở host/domain trước Phase 6. Ràng buộc owner: 0 chi phí hosting, **không thêm
+  thẻ thanh toán**, không bắt buộc bật PC 24/7. Ràng buộc kỹ thuật: runtime đã khóa cần CUDA + bf16 và
+  từ chối CPU; student Qwen3-VL-2B + fallback Qwen3-VL-8B NF4 (8B đỉnh reserved 7,34 GB đã đo, cùng nạp
+  chưa đo); weights gốc ~21 GB; profile fallback bind snapshot gốc nên không lượng tử hóa trước nếu
+  không có ADR và phép thử tương đương đầu ra.
+- **Lựa chọn đã xét** (tra cứu web 01/12/2026; giá/credit là snapshot từ trang nhà cung cấp hoặc nguồn
+  thứ ba, phải kiểm lại khi dùng):
+  - GPU serverless có credit: Modal (1 USD, 30 USD/tháng chỉ khi thêm thẻ), Cerebrium (~30 USD một lần),
+    Beam (nguồn mâu thuẫn), Lightning AI (từ 09/2026 là credit một lần) → cần thẻ hoặc không lâu dài.
+  - Cloud GPU trả phí: AWS (credit 100–200 USD một lần, cần thẻ; g6.xlarge L4 ~0,80 USD/giờ), Cloud Run
+    L4, HF Spaces GPU, RunPod, Hetzner GEX44 → vượt ràng buộc 0 đồng/không thẻ.
+  - HF ZeroGPU: cần PRO để host; chỉ Gradio SDK; bitsandbytes 4-bit chưa chắc chạy.
+  - Host CPU free (HF Spaces cpu-basic, Northflank Sandbox, Oracle Always Free): không chạy được runtime;
+    cpu-basic có báo cáo 2026 bị giới hạn quota với tài khoản mới; Northflank có nguồn nói đòi thẻ.
+  - Colab/Kaggle + tunnel: Colab cấm web service/remote proxy trên runtime managed; phiên giới hạn giờ.
+  - Fly.io GPU: ngừng sau 01/08/2026. Cloudflare Tunnel: link cố định cần domain riêng (tốn phí).
+- **Quyết định:**
+  1. **Web client tĩnh** (HTML/JS, không server) trong thư mục `web/`, host trên Cloudflare Pages hoặc
+     GitHub Pages; owner chọn khi tạo tài khoản. GitHub Pages free cần repo public: nếu repo chính
+     private thì dùng Cloudflare Pages hoặc repo public riêng chỉ chứa `web/`. Đây là link cố định.
+  2. **Inference thật trên PC chủ dự án** (Windows 11 + WSL2 Ubuntu 24.04, RTX 3060 12 GB) bằng Docker
+     Compose GPU: `api` (FastAPI, wrap `cascade()` và các freeze Phase 5 mà không sửa file trong
+     implementation hash; 1 worker, GPU semaphore 1, hàng chờ 4 → 429), `ocr` (PaddleOCR CPU, lock OCR
+     riêng, chỉ mạng nội bộ), reverse proxy local giới hạn body/timeout trước parser. Weights/bundle
+     mount chỉ đọc, kèm `release.json` và hash.
+  3. **Expose qua Tailscale Funnel** (gói Personal miễn phí, phi thương mại; HTTPS trên tên
+     `<máy>.<tailnet>.ts.net`). Theo tài liệu Tailscale, TLS kết thúc trên máy, relay không giải mã nội
+     dung. PC bật theo khung giờ owner chọn; **không cam kết 24/7**, không serve khi đang train (§20.1).
+  4. **Bảo vệ endpoint:** trang tĩnh không giữ được bí mật, nên API yêu cầu **mã truy cập** do owner
+     phát (so với hash trong `.env` local), rate limit, CORS chỉ cho origin của web client, giới hạn
+     upload §17.1, không lưu ảnh, log không chứa ảnh/OCR/câu hỏi/đáp án.
+  5. **Trạng thái offline trung thực:** khi API không phản hồi hoặc `/health/ready` khác 200, web client
+     hiện "Model đang offline" và bộ **kết quả lưu sẵn**, ghi rõ không phải inference trực tiếp, kèm
+     ngày chạy và release ID. Ảnh của bộ này là hóa đơn tổng hợp **mới** do renderer dự án sinh với seed
+     mới, dedup với OOD v2 và ReceiptVQA; không thuộc dev/test/OOD và không dùng để chọn hay chỉnh bất
+     kỳ thứ gì. Web không chứa ảnh ReceiptVQA, CORD hoặc SROIE.
+  6. Gradio (`app/demo.py`) giữ làm client local tùy chọn; demo công khai dùng web client tĩnh. D02
+     giữ nguyên nguyên tắc: UI chỉ là client, không chứa logic OCR/model.
+- **Tác động dữ liệu/quyền:** ảnh người dùng đi trình duyệt → relay Tailscale (mã hóa) → PC; không tới
+  bên cung cấp model, không vào training. Adapter (phái sinh ReceiptVQA, CC BY-NC-SA 4.0) không rời PC,
+  không phân phối; demo phi thương mại. Trang tĩnh chỉ chứa code client và kết quả lưu sẵn trên ảnh
+  tổng hợp. Public repo/code license vẫn là quyết định riêng của owner (license chưa chọn).
+- **Chi phí:** 0 USD hosting, không thẻ. Chi phí thực là điện PC khi bật (chưa đo). Owner tự tạo tài
+  khoản Tailscale và Cloudflare Pages hoặc GitHub; assistant không tạo tài khoản hay push.
+- **G6 theo quyết định này:** smoke qua URL Funnel thật và web client tĩnh thật (HTTPS, mã truy cập,
+  CORS, rate limit, trạng thái offline); restore/rollback diễn tập trên PC; STATUS ghi "public demo
+  theo khung giờ, không 24/7", không ghi "full deploy always-on".
+- **Hạn chế/rủi ro:** PC tắt thì không có inference; Funnel đang beta, giới hạn băng thông không công
+  bố; điều khoản gói free có thể đổi; tên `ts.net` phụ thuộc tên máy/tailnet; ảnh/latency qua mạng
+  nhà; số liệu giá/credit chỉ là tra cứu, không phải hóa đơn.
+- **SOT bị đổi (v1.21):** §2.2, §3 D02, §5, §6, §17.3, §20.1, §20.2, §20.4, §20.5 (mới), §21.2,
+  §22 Phase 6/G6, §23, §25.
+- **Xem lại khi:** owner chấp nhận thêm thẻ (đường nâng cấp đã nghiên cứu: Modal GPU bật theo request,
+  dùng cùng image), có host GPU luôn bật, điều khoản Tailscale/Pages đổi, hoặc cần SLA/uptime công bố.
+- **Thay thế:** không thay ADR nào; bổ sung ADR-002 cho demo công khai và đóng rủi ro "Host/domain
+  chưa chọn" ở SOT §25.
+- **Nguồn (truy cập 01/12/2026):** [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel),
+  [Tailscale free plan](https://tailscale.com/blog/free-plan), [Modal pricing](https://modal.com/pricing),
+  [AWS Free Tier](https://aws.amazon.com/free/faqs/), [HF ZeroGPU](https://huggingface.co/docs/hub/spaces-zerogpu),
+  [Colab terms](https://research.google.com/colaboratory/tos_v5.html),
+  [Fly.io GPU deprecation](https://community.fly.io/t/gpu-migration-fly-io-gpus-will-be-deprecated-as-of-july-31-2026/27110).
 
 ## ADR-P5-007 — Spot-check OOD bằng AI theo chỉ dẫn owner; reference OOD v2 (30/11/2026)
 
@@ -236,7 +410,7 @@ Những thay đổi bắt buộc có ADR: đổi bài toán chính, nguồn gold
   ~52% câu; RQ4 (cascade rẻ hơn mà giữ chất lượng) không được hỗ trợ trên dev_calibrate.
 - **Loại:** đổi luồng sau khi xem calibration (bỏ P3-check cho fallback, lưới mới) — in-sample,
   chỉ được làm qua version/đăng ký mới và báo rõ. Không dùng test/OOD để chọn lại.
-- **Còn lại:** serving chưa nạp routing freeze; G5 cần OOD mới có quyền + human labels.
+- **Còn lại (tại 30/11):** serving chưa nạp routing freeze (đã nạp ở ADR-P6-002); OOD theo ADR-P5-006/007.
 
 ## ADR-P5-004 — Fallback teacher local miễn phí thay A3 (30/11/2026)
 
