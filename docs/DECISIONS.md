@@ -153,6 +153,48 @@ Thay thế ADR nào:
 
 Những thay đổi bắt buộc có ADR: đổi bài toán chính, nguồn gold, split, preprocessing metric, teacher/student, policy dữ liệu ra ngoài, tiêu chí nhận release hoặc cắt một đầu ra cam kết.
 
+## ADR-P6-005 — Đóng gói serving GPU, công cụ release/backup/load và bộ kết quả lưu sẵn (02/12/2026)
+
+- **Trạng thái:** chấp nhận; owner yêu cầu ngày 02/12/2026 "rà soát toàn bộ các task tiếp theo … cái nào có thể
+  làm bây giờ luôn thì bạn hãy làm luôn" trong lúc final suite chạy. Ràng buộc: không dùng GPU cho việc khác
+  trong phiên, không sửa file thuộc `run.SOURCES` (gồm `serving/ocr_client.py`, `ocr_worker.py`, `runtime.py`).
+- **Vấn đề:** ADR-P6-001/SOT §20.5 dự kiến ba container `api`, `ocr`, proxy. Tách `ocr` thành service mạng
+  đòi sửa `ocr_client`/`runtime` (đang bị niêm phong bởi final suite) và làm mất bằng chứng parity đã có
+  (`serving_smoke_v1`, OCR worker stdio).
+- **Quyết định:**
+  1. **Một image `vidoclens-serving`** (`infra/docker/gpu.Dockerfile`) chứa Python 3.11.14 và **hai venv dựng
+     từ đúng hash lock Phase 0** (ML, OCR); OCR vẫn chạy như worker con qua stdio trong cùng container, đúng
+     đường code đã smoke. Code, freeze và weights **không copy vào image**: compose mount code/config **chỉ đọc**
+     (mặc định checkout này; `VIDOCLENS_CODE_DIR` cho bản `git archive` của commit cũ khi rollback) và mount
+     `artifacts/`, `data/` chỉ đọc từ checkout chính (không nằm trong git, chỉ ghi thêm). Container chạy uid 1000,
+     root FS chỉ đọc, `/tmp` tmpfs, bỏ mọi capability, `no-new-privileges`, offline với Hugging Face. Base image
+     pin digest.
+  2. **Proxy Caddy** (`infra/docker/Caddyfile`, `caddy:2.10.0-alpine` pin digest): chỉ publish `127.0.0.1:8080`;
+     chỉ cho `/health/live|ready`, `/v1/vqa`, `/v1/extract`; body ≤ 11 MB; chờ phản hồi ≤ 180 s; không access log.
+     Funnel trỏ vào cổng này. `api` không publish cổng ra host. Proxy bỏ mọi capability trừ `NET_BIND_SERVICE`
+     (binary caddy mang file capability này; thiếu nó thì exec bị từ chối).
+  3. **`vidoclens.serving.release`:** `release.json` (commit, image id, serving identity, SHA-256 các file định
+     danh câu trả lời), `verify`, `backup` (metadata SOT §21.3, ledger SQLite qua online backup, không `.env`,
+     không dữ liệu thô/weights), `restore-check` (giải nén vào thư mục tạm, kiểm checksum, so với cây hiện tại).
+  4. **`vidoclens.serving.loadtest`:** N request (mặc định 100), concurrency cố định, đếm mã HTTP/mã lỗi/độ trễ,
+     tùy chọn đỉnh VRAM; không chấm câu trả lời; mã truy cập đọc từ biến môi trường.
+  5. **Bộ kết quả lưu sẵn (`vidoclens.serving.gallery`, `configs/showcase/gallery_v1.json`):** seed mới
+     20261202, renderer dự án, font **DejaVu Sans** (giấy phép cho phép phát hành ảnh; font Microsoft của Track B
+     chưa được rà license nên không dùng cho ảnh công khai). Dedup với ReceiptVQA, lát tổng hợp OOD v2 và ảnh
+     Track B; quy tắc chọn ghi trước khi có output model. `run` hỏi mỗi câu đăng ký đúng một lần sau final suite,
+     ghi ngày chạy và release id; không chấm, không chạy lại để chọn câu trả lời đẹp.
+- **Bằng chứng (02/12/2026, CPU, không dùng GPU; chi tiết ở STATUS):** package trong image khớp lock 71/71 và
+  91/91; OCR một ảnh trong container `--network none` trùng digest với venv WSL (42 span); proxy: live 200, ready
+  503 khi chưa nạp, `/docs` 404, thiếu/sai mã 401, body 12 MiB 413, CORS đúng origin; identity serving
+  (`frozen_policy`) trong container — cả cây hiện tại lẫn bản export `1e39233` theo bố cục rollback — trùng venv
+  WSL; release drill + backup 153 file + restore-check đạt. Render gallery: 10 tài liệu, 7 đủ điều kiện (3 tài liệu A4
+  có cạnh dedup với lát A OOD), chọn 6 (`artifacts/phase6/gallery_v1`). Lần render đầu dùng DejaVu Sans Mono bị
+  loại trước mọi lượt model vì đặt sai dấu kép tiếng Việt (ế, ề, ổ) dù bộ kiểm glyph của renderer vẫn đạt;
+  DejaVu Serif thiếu ký hiệu ₫.
+- **Chưa làm (cần GPU, sau final suite):** smoke GPU trong container (parity với `serving_smoke_v1`), load
+  100 request, chạy gallery, diễn tập rollback, mở Funnel; deploy Pages cần tài khoản của owner.
+- **SOT bị đổi (v1.23):** đầu trang, §20.2, §20.5, §21.3, §23, §26.1. **Thay thế:** bổ sung ADR-P6-001 mục 2 (gộp `ocr` vào image `api`).
+
 ## ADR-P6-004 — Runner final suite một chiến dịch, niêm phong trước khi mở gold (01/12/2026)
 
 - **Trạng thái:** chấp nhận; owner yêu cầu "Bắt đầu viết runner" ngày 01/12/2026 (ADR-P6-003 mục 4).

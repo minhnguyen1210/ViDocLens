@@ -51,6 +51,12 @@ Tổng cộng khoảng 10–12 phiên. Giữa các phiên có thể nghỉ bao l
 `$PY -m vidoclens.final_suite progress --run $R` cho biết số câu đã xong ở từng stage và số giờ GPU còn
 lại, tính từ thời gian đo thật. Lệnh này đọc được bất cứ lúc nào và không mở gold.
 
+Lưu ý đồng hồ (đo 02/12/2026): `--hours` và thời gian mỗi câu dùng đồng hồ monotonic trong WSL, chạy chậm khoảng
+2,1% so với đồng hồ thực. Vì vậy một phiên `--hours 3.5` thường kết thúc sau khoảng 3,6 giờ thực, và thời gian/câu
+trong `progress` thấp hơn thực khoảng 2%. Run `final_suite_v1` thực tế đạt khoảng 2.700–2.900 câu student mỗi giờ thực
+(khoảng 10.000 câu mỗi phiên), nên 12 hệ thống student cần khoảng 37 giờ thực, tức khoảng 10–11 phiên thay vì 7–9
+như bảng trên.
+
 ## Luật giữa các phiên
 
 - **Không chấm điểm và không mở gold** trước khi chạy `seal`. Không tạo run mới để chạy lại. Predictions

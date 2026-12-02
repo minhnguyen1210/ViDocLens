@@ -1,0 +1,70 @@
+# GPU serving stack on the owner's PC (ADR-P6-001/ADR-P6-005). Run from the repository root
+# inside WSL:
+#   docker compose --env-file .env -f infra/docker/compose.gpu.yml up -d --build
+# `api` loads the G5 freezes from the read-only repository mount; `proxy` is the only port
+# published, on loopback, for Tailscale Funnel. Never run while a final-suite or training job
+# uses the GPU (docs/runbooks/FINAL_SUITE.md).
+name: vidoclens
+
+services:
+  api:
+    image: vidoclens-serving:${VIDOCLENS_IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: infra/docker/gpu.Dockerfile
+    user: "1000:1000"
+    environment:
+      VIDOCLENS_ACCESS_CODE_SHA256: ${VIDOCLENS_ACCESS_CODE_SHA256:-}
+      VIDOCLENS_CORS_ORIGINS: ${VIDOCLENS_CORS_ORIGINS:-}
+      VIDOCLENS_RATE_LIMIT_PER_MINUTE: ${VIDOCLENS_RATE_LIMIT_PER_MINUTE:-12}
+      VIDOCLENS_DISABLE_DOCS: "1"
+    volumes:
+      # Tracked code/configs: this checkout by default; for a rollback, an exported older commit
+      # (`git archive <commit>`, with empty artifacts/ and data/ dirs created as mount points).
+      - ${VIDOCLENS_CODE_DIR:-../..}:/srv/vidoclens:ro
+      # Untracked, append-only inputs (freezes, checkpoints, weights, split manifests) always
+      # come from the main checkout; they are not in git and are never rewritten.
+      - ../../artifacts:/srv/vidoclens/artifacts:ro
+      - ../../data:/srv/vidoclens/data:ro
+    tmpfs:
+      - /tmp:size=2g,mode=1777
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    expose: ["8000"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "/opt/venvs/ml/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 900s
+    restart: "no"
+
+  proxy:
+    image: caddy:2.10.0-alpine@sha256:ae4458638da8e1a91aafffb231c5f8778e964bca650c8a8cb23a7e8ac557aa3c
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    tmpfs:
+      - /data
+      - /config
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    # The image's caddy binary carries file capability cap_net_bind_service; without it in the
+    # bounding set exec fails ("operation not permitted"). Nothing else is granted.
+    cap_add: [NET_BIND_SERVICE]
+    depends_on:
+      api:
+        condition: service_started
+    restart: "no"

@@ -156,3 +156,13 @@ phiên `--hours` dừng/tiếp không đổi kết quả, phiên lệch môi tr�
 
 Bằng chứng GPU riêng (không phải CI): smoke serving 30/30, pilot final suite dev_select 12 hệ thống × 12 QA
 khớp lịch sử 12/12, pilot chia phiên v3/v4; xem [STATUS](STATUS.md). Fixtures không là metric.
+
+**ADR-P6-005 (02/12/2026):** [test_release.py](../tests/unit/test_release.py) (4 cases): release.json định danh theo
+nội dung, `verify` bắt file đổi và release_id bị sửa, thiếu input bị từ chối, backup/restore-check khứ hồi (ledger
+SQLite qua online backup, không `.env`), phát hiện archive hỏng và checksum sai, không ghi đè backup.
+[test_loadtest.py](../tests/unit/test_loadtest.py) (5 cases): kế hoạch tất định, đếm mã HTTP/mã lỗi/lỗi transport,
+chạy với API giả (200, mã truy cập đúng/sai 401), không ghi tên/bytes ảnh, không ghi đè báo cáo.
+[test_gallery.py](../tests/unit/test_gallery.py) (3 cases): mỗi câu đăng ký hỏi đúng một lần kèm ngày/release,
+từ chối khi API khác 200 hoặc ảnh web khác bản render, đăng ký repo hợp lệ và chỉ dùng DejaVu Sans.
+Kiểm stack `infra/docker` trên CPU (package khớp lock, OCR container trùng venv WSL, proxy/auth/CORS, bố cục
+rollback) ghi ở STATUS; smoke GPU trong container chưa làm.

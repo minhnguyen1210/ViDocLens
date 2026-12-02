@@ -15,4 +15,5 @@ rate_limit_per_minute: 12    # VIDOCLENS_RATE_LIMIT_PER_MINUTE
 access_code: sha256_in_env   # VIDOCLENS_ACCESS_CODE_SHA256, never the code itself
 cors_origins: env_allowlist  # VIDOCLENS_CORS_ORIGINS, empty by default
 # Public demo (ADR-P6-001): static web/ on Pages + this API on the owner's PC through
-# Tailscale Funnel on a schedule, not 24/7. GPU compose and proxy are not written yet.
+# Tailscale Funnel on a schedule, not 24/7. GPU compose and Caddy proxy: infra/docker
+# (ADR-P6-005), checked on CPU only so far.

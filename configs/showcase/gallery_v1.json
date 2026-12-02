@@ -1,0 +1,84 @@
+{
+  "protocol": "showcase_gallery_registration_v1",
+  "version": 1,
+  "adr": "ADR-P6-005",
+  "purpose": "Precomputed results shown by the static web client when the PC is offline (ADR-P6-001 item 5). Display only: never scored, never used to choose or tune anything.",
+  "registered_before_model_run": true,
+  "test_or_ood_tuning_allowed": false,
+  "seed": 20261202,
+  "documents_rendered": 10,
+  "documents_shown": 6,
+  "selection_rule": "first documents in index order that print all four Track B fields legibly and have no dedup edge; chosen before any model output exists",
+  "questions": [
+    "total_amount",
+    "timestamp",
+    "seller_name"
+  ],
+  "question_source": "src/vidoclens/kie/questions.py (same canonical wording as Track B)",
+  "field_map_source": "configs/kie/synthetic_kie_v1.json fields[*].renderer_field",
+  "generator_parameters": {
+    "generator": "synth_receipt_v1",
+    "capture_mix": {
+      "clean": 0.2,
+      "scan": 0.3,
+      "photo": 0.5
+    },
+    "paper_mix": {
+      "58mm": 0.35,
+      "80mm": 0.45,
+      "A4": 0.2
+    },
+    "categories": [
+      "cafe",
+      "tap_hoa",
+      "sieu_thi_mini",
+      "nha_hang",
+      "quan_an",
+      "xang_dau",
+      "nha_thuoc",
+      "dien_may",
+      "tiem_banh",
+      "thoi_trang"
+    ],
+    "a4_category": "hoa_don_gtgt",
+    "legibility": {
+      "min_box_height_px": 12,
+      "min_contrast": 60,
+      "max_clipped_fraction": 0.05
+    },
+    "photo_long_side_px": [
+      1500,
+      2100
+    ],
+    "font_dir": "/usr/share/fonts/truetype/dejavu",
+    "font_license_note": "DejaVu fonts 2.37 (Ubuntu package fonts-dejavu-core 2.37-8 in WSL): Bitstream Vera derived license plus public-domain changes; permits rendering and redistributing images. Only DejaVu Sans is used: DejaVu Serif lacks the dong sign U+20AB, and DejaVu Sans Mono misplaces stacked Vietnamese diacritics (e.g. ế, ề, ổ) although the renderer's glyph check passes; a first render with Sans Mono was discarded for this reason before any model run (02/12/2026).",
+    "fonts": {
+      "dejavu_sans": {
+        "regular": [
+          "DejaVuSans.ttf",
+          "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280"
+        ],
+        "bold": [
+          "DejaVuSans-Bold.ttf",
+          "5c1247acef7f2b8522a31742c76d6adcb5569bacc0be7ceaa4dc39dd252ce895"
+        ]
+      }
+    },
+    "privacy": "fictitious merchants, streets and people; phone digits partly masked; no question asks for phone or tax code"
+  },
+  "dedup_against": [
+    "ReceiptVQA protected inventory/features named by configs/ood/reference_ood_v2.json",
+    "reference OOD v2 synthetic slice images",
+    "Track B synthetic KIE images data/processed/kie_synthetic_v1/images"
+  ],
+  "run": {
+    "endpoint": "/v1/vqa",
+    "mode": "cascade",
+    "when": "after the final suite is sealed, on the released serving stack",
+    "recorded": "answer/abstain, reason, evidence boxes, run date (UTC) and release_id"
+  },
+  "limitations": [
+    "Synthetic Vietnamese receipts rendered by the project; not real receipts",
+    "A handful of examples; not an accuracy estimate"
+  ]
+}

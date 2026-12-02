@@ -1,0 +1,34 @@
+# Local reverse proxy in front of the API (ADR-P6-005, SOT §20.2/§21.2).
+# Tailscale Funnel terminates TLS on the PC and forwards to 127.0.0.1:8080 (this proxy).
+# Only health and inference routes pass; /docs and /openapi.json are never exposed.
+# No access log: requests carry receipt images and questions (SOT §21.1).
+{
+	admin off
+	auto_https off
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 60s
+			idle 60s
+		}
+	}
+}
+
+:8080 {
+	# API limit is 10 MiB of image bytes; the extra MiB covers multipart framing.
+	request_body {
+		max_size 11MB
+	}
+	@routes path /health/live /health/ready /v1/vqa /v1/extract
+	handle @routes {
+		reverse_proxy api:8000 {
+			# One GPU job plus a queue of four; Track B p95 was ~27 s per document.
+			transport http {
+				response_header_timeout 180s
+			}
+		}
+	}
+	handle {
+		respond `{"detail":{"code":"not_found","message":"Unknown route."}}` 404
+	}
+}

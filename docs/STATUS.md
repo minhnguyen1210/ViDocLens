@@ -1,7 +1,11 @@
 # Trạng thái ViDocLens
 
-Cập nhật 01/12/2026. **G0–G5 đạt local**; Phase 6 đang làm, Phase 7 chưa làm. SOT v1.22 / ADR-P6-004. [Kết quả Phase 5](PHASE5_RESULTS.md).
-Không có release, final suite chưa chạy, chưa deploy. API đã chạy inference thật trên PC/WSL khi được cấu hình.
+Cập nhật 02/12/2026. **G0–G5 đạt local**; Phase 6 đang làm, Phase 7 chưa làm. SOT v1.23 / ADR-P6-005. [Kết quả Phase 5](PHASE5_RESULTS.md).
+Không có release, chưa deploy. Final suite `artifacts/phase6/final_suite_v1` **đang chạy** (grant 01/12; phiên 0–5
+đã chạy, phiên 2 dừng sớm theo owner: OCR 1.396/1.396, student 5/12 hệ thống + 6.343 câu; chưa teacher, chưa seal,
+chưa chấm). API đã chạy inference thật trên PC/WSL khi được cấu hình.
+Thay đổi Phase 6 đã commit `1e39233` trên `main` (owner tự commit/push; `origin/main` trỏ `1e39233`, GitHub CI
+`foundation-ci` run 46620784373 success). Phần ADR-P6-005 và nhật ký phiên 3–5 (02/12): owner tự commit/push sau bàn giao; chưa có GitHub CI cho phần này.
 
 **01/12 — serving thật (ADR-P6-002):** `/v1/vqa` gọi pipeline thật (OCR worker venv OCR + student 2B +
 fallback 8B + `cascade()` đã freeze, không sửa file trong implementation hash). Smoke GPU
@@ -56,11 +60,12 @@ target, owner freeze kèm hạn chế, ADR-P5-005). Chi tiết snapshot trước
 | P6-001 serving thật bọc freeze | done local | ADR-P6-002; smoke GPU 30/30 khớp OCR/student/fallback/routing, VRAM 9,13 GiB; API smoke uvicorn 200/503/403 |
 | P6-002 quyết định còn mở | done (tài liệu) | ADR-P6-003: mặc định `cascade`; mã truy cập/CORS/rate limit; Track B gold = hóa đơn tổng hợp mới; final suite chạy một lần trước demo công khai |
 | P6-003 bảo vệ API | done local | `X-Access-Code` (hash trong env), rate limit 12/phút, CORS allowlist, tắt `/docs`; test 30/30 |
-| P6-004 web client `web/` | done local | HTML/JS tĩnh: readiness, upload, overlay evidence, offline + bộ lưu sẵn (đang rỗng); kiểm trên trình duyệt với API FIXTURE |
-| P6-005 Docker GPU + Funnel | in_progress | Runtime đã cài (Docker 29.10.1, toolkit 1.20.2, Tailscale 1.104.7); GPU trong container OK; Tailscale online `vidoclens.tailc14637.ts.net`, đã có HTTPS và quyền Funnel (chưa bật Funnel); chưa viết image/compose |
+| P6-004 web client `web/` | done local | HTML/JS tĩnh: readiness, upload, overlay evidence, offline + bộ lưu sẵn; kiểm trên trình duyệt với API FIXTURE. Ảnh bộ lưu sẵn đã render (`web/gallery/images`, P6-008); `gallery.json` còn rỗng tới khi chạy GPU |
+| P6-005 Docker GPU + Funnel | in_progress | ADR-P6-005: image `vidoclens-serving` (`infra/docker/gpu.Dockerfile`, 12,3 GB, base pin digest) + `compose.gpu.yml` + proxy Caddy; **kiểm trên CPU 02/12**: package khớp lock 71/71 (ML) và 91/91 (OCR), OCR trong container trùng venv WSL (42/42 span, cùng digest), proxy đúng 200/401/404/413/CORS, chỉ publish `127.0.0.1:8080`. **Chưa chạy GPU** (chờ final suite), chưa bật Funnel |
 | P6-006 Track B | done local | 201 tài liệu tổng hợp; exact tên 28,9%, địa chỉ 0,5%, ngày 90,0%, tổng tiền 53,7%; selective 84/13/92/92%; document exact 0% (chi tiết [data card](data/KIE_SYNTHETIC_V1.md)) |
-| P6-007 runner final suite | done local (chưa chạy thật) | ADR-P6-004, `configs/final_suite/runner_v1.json`; `check` khớp mọi hash + 12 checkpoint; pilot dev_select cả 12 hệ thống × 12 QA trùng lịch sử 12/12 (`final_suite_pilot_v5`, step 96/191 đúng G4), teacher 12/12; chia phiên `--hours` (pilot v3 dừng 4/12 rồi chạy tiếp, 12/12; pilot v4 chạy trọn tới seal, 6 phiên niêm phong, dẫn xuất 12/12); [runbook](runbooks/FINAL_SUITE.md) khoảng 10–12 phiên × 3,5 giờ; chờ grant |
-| 6 (còn lại) | in_progress | Chạy final suite một lần (grant + khoảng 10–12 phiên 3,5 giờ), bộ kết quả lưu sẵn, load 100 request, backup/rollback, deploy Pages + Funnel |
+| P6-007 runner + chạy final suite | in_progress | Runner ADR-P6-004 đã commit `1e39233`; pilot dev_select 12 hệ thống × 12 QA trùng lịch sử 12/12 (`final_suite_pilot_v5`). **Run thật `final_suite_v1`:** phiên 0 xong 01/12 (grant nguyên văn owner; 8.514 câu = test 6.500 + OOD 2.014; 1.396 tài liệu); phiên 1 xong (OCR **1.396/1.396**; L2/17 xong); phiên 2 dừng sớm theo owner (L2/42 xong, L2/2026 2.121/8.514); phiên 3 (02/12) xong L2/2026, P1-full/17 3.392/8.514; phiên 4 (02/12) xong P1-full/17, P1-full/42 4.918/8.514; phiên 5 (02/12) xong P1-full/42, P1-full/2026 6.343/8.514. Student **48.913/102.168**; còn 53.255 câu (~19,5 giờ thực ≈ 6 phiên `students --hours 3.5`, phiên cuối ngắn), rồi teacher (1–2 phiên), `seal`, `score` ([runbook](runbooks/FINAL_SUITE.md)) |
+| P6-008 release/backup/load/gallery | done local (chưa chạy GPU) | ADR-P6-005: `serving.release` (release.json, verify, backup, restore-check), `serving.loadtest`, `serving.gallery` + 12 test. Diễn tập backup/restore trên repo thật: release drill `6aee0d15ce7cdf7e` verify ok, backup 153 file → restore-check ok, 0 khác biệt. Bố cục rollback (code từ `git archive` commit cũ, artifacts/data từ checkout chính) kiểm trên CPU: identity serving trùng. Gallery: 10 ảnh tổng hợp mới (DejaVu Sans), chọn 6 trước khi có output model. Còn: load 100 request, chạy gallery, diễn tập rollback trọn (cần GPU) |
+| 6 (còn lại) | in_progress | Chạy hết final suite → seal/score; sau đó (GPU): smoke stack container, load 100 request, chạy gallery, diễn tập rollback, mở Funnel; owner: tài khoản Pages, mã truy cập, khung giờ; audit G6 |
 | 7 | planned | Báo cáo, data/model card hoàn chỉnh, gói tái lập |
 
 ## G5 audit (`artifacts/phase5/g5_v1/g5_audit.json`, `phase5_g5_audit_v1`)
@@ -163,14 +168,100 @@ dev_select (rule phát triển từ chính lỗi v1); target local coverage ≥7
 
 1. ~~Commit/push Phase 5~~ — xong `bcbc53b`, CI success.
 2. ~~Host/domain và các lựa chọn Phase 6~~ — chốt 01/12/2026 (ADR-P6-001, ADR-P6-003).
-3. **Commit toàn bộ thay đổi Phase 6 hiện tại trước phiên 0 của final suite.** Từ phiên 0 tới khi seal, không
-   `git pull`/`checkout`/`stash`/đổi branch ([runbook](runbooks/FINAL_SUITE.md)).
-4. Cấp grant final suite bằng lời cho phép rõ ràng, rồi chạy khoảng 10–12 phiên 3,5 giờ.
+3. ~~Commit Phase 6 trước phiên 0~~ — xong `1e39233`. **Từ phiên 0 (01/12) tới khi seal:** không `git pull`/
+   `checkout`/`stash`/đổi branch, không sửa file trong `run.SOURCES`, không cập nhật venv/driver
+   ([runbook](runbooks/FINAL_SUITE.md)).
+4. ~~Cấp grant final suite~~ — đã cấp 01/12 (`final_suite_v1/grant.json`). Còn chạy tiếp các phiên 3,5 giờ tới seal.
 5. Khi tới bước deploy: tạo tài khoản Cloudflare Pages hoặc GitHub Pages, chọn khung giờ bật PC, chọn mã truy
    cập; tự push. Tailscale đã đăng nhập, có HTTPS và quyền Funnel. Assistant không tạo tài khoản, không publish.
 6. Nếu muốn claim xác nhận/release mạnh hơn: thêm human spot-check thật cho OOD (§7.5), không bắt buộc cho G5.
 
 ## Kết quả kiểm tra (mới nhất trước)
+
+- **Rà soát trước khi owner commit (02/12, sau phiên 5, chưa chạy phiên 6):** đọc lại diff STATUS/CHANGELOG/README;
+  danh sách file sẽ commit gồm 15 file sửa và 16 file mới (code/test/config ADR-P6-005, `infra/docker`, 6 ảnh tổng
+  hợp `web/gallery/images`); không có `.env`, dữ liệu, artifact hay weights. Mô phỏng CI trên bản sao sạch chỉ gồm
+  file sẽ commit (WSL 3.11, không có artifacts/data local): Ruff check/format pass 261 file, repo policy PASS 470
+  file, 105 schemas match, pytest **681 passed/3 skipped** (3 test cần font/artifact chỉ có trên máy được skip),
+  `doctor` và `docker compose config` ok. CI GitHub thật (3.11 và 3.12) chưa chạy cho thay đổi này.
+
+- **Final suite phiên 5 (02/12, 11:49–15:27 UTC):** trước phiên: GPU trống, không container, không tiến trình cũ,
+  driver 617.42, chưa seal. Thoát mã 0 sau 3,63 giờ thực; ghi 9.939 câu (~2.740 câu/giờ thực): P1-full/42 xong
+  8.514/8.514, P1-full/2026 6.343/8.514; answered 100%, qid duy nhất, đúng thứ tự, mọi file kết thúc bằng dòng
+  trọn. `sessions.jsonl` 5 dòng, cùng fingerprint `bd2eed77…`; 16 file `SOURCES` khớp hash; chưa seal; không còn
+  tiến trình final suite trên GPU sau phiên. Không chấm, không mở gold/reference.
+
+- **Rà soát sau phiên 4 (02/12):** đọc lại toàn bộ diff chưa commit. Sửa README (dòng "Kiểm tra" còn ghi Phase 6
+  chưa commit/CI; câu Phase 5 "final suite chưa chạy"), ghi CI `1e39233` success, runbook DEPLOYMENT (bước gallery
+  cần `VIDOCLENS_ACCESS_CODE`; ngày hiện trạng), runbook FINAL_SUITE (số phiên students thực tế ~10–11). Run: 4 dòng
+  `sessions.jsonl` cùng fingerprint `bd2eed77…` và driver 617.42; 16 file `SOURCES` khớp hash. Kiểm tra: Windows
+  pytest **674 passed/10 skipped**; WSL 3.11 **682 passed/2 skipped**; Ruff check/format pass 261 file; 105 schemas
+  match; repo policy PASS 470 file; 61 file Markdown, 0 link nội bộ hỏng; compose CPU/GPU hợp lệ; `git diff
+  --check` sạch. Chưa commit.
+
+- **Final suite phiên 4 (02/12, 06:05–09:44 UTC):** trước phiên: GPU trống (chỉ tiến trình desktop), không
+  container, driver 617.42, items/nguồn nguyên vẹn, chưa seal. Thoát mã 0 sau 3,64 giờ thực; ghi 10.040 câu
+  (~2.760 câu/giờ thực): P1-full/17 xong 8.514/8.514, P1-full/42 4.918/8.514; answered 100%, qid duy nhất, đúng
+  thứ tự, mọi file kết thúc bằng dòng trọn. `sessions.jsonl` 4 dòng; `SOURCES` không đổi; chưa seal; GPU trống sau
+  phiên. Không chấm, không mở gold/reference.
+
+- **Rà soát và đồng bộ sau phiên 3 (02/12):** sửa bảng STATUS (dòng P6-007 bị xuống dòng làm vỡ bảng; thứ tự
+  P6-008), `loadtest` chỉ ghi báo cáo sau khi chạy xong và từ chối sớm nếu file đã có, compose mount `artifacts/`,
+  `data/` riêng và nhận `VIDOCLENS_CODE_DIR` để rollback (code cũ từ `git archive`, không checkout cây chính) —
+  kiểm trên CPU: identity serving trong container (cây hiện tại và bản export `1e39233`) trùng venv WSL. Runbook
+  DEPLOYMENT: load test chỉ dùng 6 ảnh đã qua dedup, thời gian nạp trong container chưa đo, `.env` không chứa bí
+  mật, trình tự rollback. Đồng bộ README, MODEL_CARD, TEST_PLAN, DATA_CARD, DATA_ACCESS_REGISTER, configs/README,
+  `configs/serving/default.yaml`, `docker-compose.yml`, SOT §21.3. **Phiên chạy lố budget được giải thích:**
+  đo trong WSL 180 s monotonic = 183,78 s đồng hồ thực (chậm 2,1%); `--hours` và thời gian/câu (`perf_counter`)
+  dùng đồng hồ monotonic nên phiên 3,5 giờ kéo dài ~3,6 giờ thực và thời gian/câu thấp hơn thực ~2%; tỷ lệ chi phí
+  P4/teacher-all đo cùng đồng hồ nên không đổi. Kiểm tra: Windows pytest **674 passed/10 skipped**; WSL 3.11 **682
+  passed/2 skipped**; Ruff check/format pass 261 file; 105 schemas match; repo policy PASS 470 file; 61 file
+  Markdown, 0 link nội bộ hỏng; `docker compose config` (CPU và GPU) hợp lệ; `git diff --check` sạch; không file
+  nào trong `run.SOURCES` bị sửa. Chưa commit.
+
+- **Final suite phiên 3 (02/12, 01:48–05:26 UTC, chạy tiếp phiên 2 đã dừng):** trước phiên: GPU trống, nguồn/items/
+  predictions nguyên vẹn, driver 617.42. Thoát mã 0 sau 3,62 giờ; ghi 9.785 câu (~2.700 câu/giờ, chậm hơn phiên 1–2
+  một chút, có thể do build image/test chạy song song trên CPU): L2/2026 xong 8.514/8.514, P1-full/17 3.392/8.514;
+  answered 100%, qid duy nhất, đúng thứ tự, mọi dòng ghi trọn. `sessions.jsonl` 3 dòng; `SOURCES` không đổi; chưa
+  seal; GPU trống sau phiên. Không chấm, không mở gold/reference.
+
+- **ADR-P6-005 (02/12, làm trong lúc phiên students chạy, không dùng GPU):** image build trên WSL bằng `nice`
+  (lần 1 lỗi timeout tải cuDNN 674 MiB → đặt `UV_HTTP_TIMEOUT=600`). Kiểm CPU: Python 3.11.14, torch 2.8.0+cu126,
+  transformers 4.57.1, Paddle/PaddleOCR 3.2.0; package trong image khớp lock không thừa/thiếu/lệch; OCR một ảnh
+  gallery trong container `--network none` trùng digest với venv WSL; compose không GPU/không model: live 200,
+  ready 503 `model_not_configured`, `/docs` `/openapi.json` `/` 404, thiếu/sai mã 401, đúng mã khi chưa có model
+  503, body 12 MiB 413, CORS origin cho phép 200 / origin lạ 400; `api` uid 1000, root FS chỉ đọc, bỏ mọi
+  capability. Proxy Caddy ban đầu không khởi động với `cap_drop: ALL` (binary mang file capability) → thêm đúng
+  `NET_BIND_SERVICE`. Release drill (cây chưa commit, `--allow-dirty`) verify ok; backup 153 file vào ext4 WSL,
+  restore-check ok, 0 khác biệt. Windows pytest **674 passed/10 skipped**; WSL 3.11 test serving/mới 30 passed;
+  Ruff pass; 105 schemas match; repo policy PASS 470 file; `git diff --check` sạch. Không file nào trong
+  `run.SOURCES` bị sửa. Chưa commit.
+
+- **Final suite phiên 2 (01/12, 15:09–18:19 UTC, dừng sớm theo yêu cầu owner):** trước phiên: chỉ docs đổi so với
+  `1e39233`, GPU trống, nguồn/items/OCR/predictions nguyên vẹn. Phiên chạy `students --hours 3.5`, dừng bằng SIGINT
+  sau 3,17 giờ (exit 130; tiến trình thoát sau 5 s). Ghi 9.080 câu (~2.860 câu/giờ): L2/42 xong 8.514/8.514, L2/2026
+  2.121/8.514. Sau dừng: mọi file predictions kết thúc bằng dòng đầy đủ, qid duy nhất, đúng thứ tự, answered 100%;
+  `SOURCES` không đổi; chưa seal; GPU trống. Phiên bị ngắt không có dòng trong `sessions.jsonl` (vẫn 2 dòng), đúng
+  quy tắc runbook; lần gọi tiếp theo chạy tiếp từ câu chưa làm. Không chấm, không mở gold/reference.
+
+- **Final suite phiên 1 (01/12, 10:08–13:45 UTC):** students (GPU) và OCR (CPU) chạy song song, mỗi bên
+  `--hours 3.5`, thoát mã 0. OCR xong cả 1.396 tài liệu trong 3,24 giờ (median 7,9 s/tài liệu; status ok 1.396,
+  0 lỗi). Students ghi 10.069 câu trong 3,61 giờ: L2/17 xong 8.514/8.514, L2/42 1.555/8.514; status answered
+  100%, qid duy nhất, đúng thứ tự `items.jsonl`; median 1,05–1,14 s/câu, tốc độ thực ~1,29 s/câu kể cả nạp model.
+  `sessions.jsonl` 2 dòng, fingerprint `bd2eed77…` trùng `prepare`, driver 617.42 không đổi. Sau phiên: hash
+  `items.jsonl` khớp, 16 file `SOURCES` không đổi, chưa có `seal.json`, GPU trống. Phiên students vượt budget
+  ~6 phút (3,61 so với 3,5 giờ; giải thích ở mục rà soát 02/12: đồng hồ monotonic WSL chậm ~2,1%; không ảnh hưởng kết quả). `progress`: còn ~28,7 giờ
+  theo median (~33 giờ theo tốc độ thực); `gpu_remaining_hours` = null vì teacher chưa có số đo.
+  Không chấm, không mở gold/reference.
+
+- **Final suite phiên 0 (01/12, WSL, commit `1e39233`, cây sạch):** trước phiên: run chưa tồn tại, GPU không có
+  tiến trình compute, không serving/container, Funnel tắt; 11 file inference trùng byte với pilot v5 (khác duy
+  nhất ở `run.py` là 4 dòng thêm vào `SOURCES`, đã dựng lại hash để xác nhận); fingerprint môi trường trùng pilot
+  v5; hash plan/split/annotation/inventory/OOD và 12 checkpoint khớp; pytest WSL final suite 7 passed, loader
+  29 passed. `check` → plan `1e0e8758…`, 12 hệ thống, 950 ảnh. `authorize` ghi nguyên văn lời owner.
+  `prepare` → 8.514 câu (test 6.500/950 tài liệu/673 nhóm; OOD lát A 1.172, lát B 842; tổng 1.396 tài liệu).
+  Sau phiên: hash `items.jsonl` khớp `prepared.json`; qid duy nhất; không có trường đáp án; 949 ảnh test được
+  giải nén (2 tài liệu test trùng byte ảnh); `sources.json` 16 file khớp đĩa. Không chấm, không mở gold/reference.
 
 - Sau rà soát đồng bộ toàn repo (01/12, SOT v1.22): Windows pytest **662 passed/10 skipped**; WSL 3.11 **670 passed/2
   skipped**; Ruff check/format pass 255 files; 105 schemas match; repo policy PASS 454 files; `docker compose config`

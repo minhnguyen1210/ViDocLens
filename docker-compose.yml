@@ -1,5 +1,6 @@
 # Local CPU foundation only: no model is loaded here, so readiness returns 503
-# model_not_configured. Real inference runs in WSL (docs/STATUS.md); GPU compose is Phase 6.
+# model_not_configured. Real inference runs in WSL (docs/STATUS.md); the GPU stack is
+# infra/docker/compose.gpu.yml (ADR-P6-005).
 services:
   api:
     build: .

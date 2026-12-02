@@ -57,6 +57,12 @@ Mốc xem xét: **15/11/2026**, không tự tạo lịch chạy. Nếu ReceiptVQ
 
 **ADR-P6-003 (01/12/2026):** gold Track B là 201 hóa đơn tổng hợp mới, do renderer của dự án sinh từ seed đăng ký trước. Bộ này đã dedup với ReceiptVQA và OOD v2, không chứa dữ liệu bên thứ ba. Ảnh và nhãn nằm trong `artifacts/phase6/` (ignored).
 
+**ADR-P6-005 (02/12/2026):** ảnh bộ kết quả lưu sẵn của web là 10 hóa đơn tổng hợp mới (seed 20261202, chọn 6) do
+renderer dự án vẽ bằng font DejaVu Sans (giấy phép cho phép phát hành ảnh); nội dung hư cấu, số điện thoại che một
+phần, đã dedup với ReceiptVQA, lát tổng hợp OOD v2 và ảnh Track B. 6 ảnh nằm trong `web/gallery/images` để publish
+cùng web client; bản render đầy đủ ở `artifacts/phase6/gallery_v1` (ignored). Ảnh Track B dùng font Microsoft
+vẫn không được phát hành.
+
 **ADR-P6-004 (01/12/2026):** ReceiptVQA test chỉ mở cho final suite đã đăng ký trước. Câu hỏi test được đọc sau khi owner cấp `grant.json` cho đúng SHA plan G5, qua `_read_final_test`; `_read_split` vẫn từ chối test. Gold test và reference OOD chỉ đọc sau `seal`. Mỗi run có đúng một grant, và một run có thể chạy thành nhiều phiên. Không mở quyền external, training hay public cho test.
 
 Trước mọi lần đổi mục đích sử dụng: cập nhật bằng chứng nguồn, người quyết định, ngày, phạm vi và artifact bị ảnh hưởng. Đọc secret hay gửi email tác giả không thuộc quy trình này.

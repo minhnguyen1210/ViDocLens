@@ -1,6 +1,6 @@
 # ViDocLens — Source of Truth
 
-> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.22**, ngày **01/12/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G5 đạt local** (G5 ngày 30/11/2026, ADR-P5-007: OOD spot-check do AI theo chỉ dẫn owner, không phải human review). Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4–5 hoàn tất local theo G4/G5; Phase 6 đang làm: serving thật local (ADR-P6-002), Track B và bảo vệ API (ADR-P6-003), runner final suite chạy theo phiên, chưa cấp grant (ADR-P6-004). Phase 7 chưa làm. **Từ 30/11/2026 (ADR-P5-004) dự án không dùng API trả phí:** fallback/teacher-all là VLM open-weight local; API OpenAI chỉ còn là bằng chứng lịch sử Phase 2. **Từ 01/12/2026 (ADR-P6-001) demo công khai v1 là kế hoạch miễn phí, không thẻ:** web client tĩnh (Cloudflare Pages/GitHub Pages) gọi inference thật trên PC chủ dự án qua Tailscale Funnel, theo khung giờ, không cam kết 24/7; chưa triển khai. Kết quả mới nhất xem STATUS.
+> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.23**, ngày **02/12/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G5 đạt local** (G5 ngày 30/11/2026, ADR-P5-007: OOD spot-check do AI theo chỉ dẫn owner, không phải human review). Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4–5 hoàn tất local theo G4/G5; Phase 6 đang làm: serving thật local (ADR-P6-002), Track B và bảo vệ API (ADR-P6-003), runner final suite chạy theo phiên, đã cấp grant 01/12/2026 và đang chạy (ADR-P6-004); image serving GPU, proxy, công cụ release/backup/load và bộ kết quả lưu sẵn đã viết, chưa smoke GPU (ADR-P6-005). Phase 7 chưa làm. **Từ 30/11/2026 (ADR-P5-004) dự án không dùng API trả phí:** fallback/teacher-all là VLM open-weight local; API OpenAI chỉ còn là bằng chứng lịch sử Phase 2. **Từ 01/12/2026 (ADR-P6-001) demo công khai v1 là kế hoạch miễn phí, không thẻ:** web client tĩnh (Cloudflare Pages/GitHub Pages) gọi inference thật trên PC chủ dự án qua Tailscale Funnel, theo khung giờ, không cam kết 24/7; chưa triển khai. Kết quả mới nhất xem STATUS.
 >
 > Ý tưởng gốc được giữ nguyên trong [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md). Từ phiên bản này, mọi quyết định thực thi phải theo tài liệu này. Những câu tự nhận “source of truth” trong bản ý tưởng là bối cảnh lịch sử. Tiến độ thực tế ở [docs/STATUS.md](docs/STATUS.md); quyết định thay đổi ở [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -934,7 +934,7 @@ flowchart LR
 
 Đóng gói GPU image sau khi environment validated; Torch/CUDA runtime image pin digest. Trọng số/model bundle mount read-only hoặc tải trong bước provisioning có hash, không kéo `main/latest` mỗi lần boot. Secrets inject qua environment/secret store ngoài image; container không chạy root nếu không có lý do kỹ thuật.
 
-Root Dockerfile/Compose hiện có chỉ là **CPU foundation**. `docker compose up --build` kiểm tra khởi động scaffold, chưa là lệnh deploy model v1. GPU compose, proxy và monitoring được hiện thực tại Phase 6 dựa trên host đích đã biết; không tạo config giả với domain, cert hoặc GPU lock chưa được xác minh. Host đích v1 đã chốt là PC chủ dự án (§20.5).
+Root Dockerfile/Compose hiện có chỉ là **CPU foundation**. `docker compose up --build` kiểm tra khởi động scaffold, chưa là lệnh deploy model v1. Stack GPU v1 nằm ở `infra/docker/` (ADR-P6-005): image `vidoclens-serving` chỉ chứa Python 3.11.14 và hai venv dựng từ hash lock Phase 0; code, freeze và weights mount **chỉ đọc** từ repo đúng commit trong `release.json`; OCR chạy worker con trong cùng container (đường code đã smoke, không tách container `ocr`); proxy Caddy là cổng duy nhất publish (`127.0.0.1:8080`) cho Funnel. Không tạo config giả với domain, cert hoặc GPU lock chưa được xác minh; stack chỉ được ghi "đã chạy GPU" sau smoke trên PC. Host đích v1 đã chốt là PC chủ dự án (§20.5).
 
 ### 20.3 Bundle phát hành nguyên tử
 
@@ -962,7 +962,7 @@ Ràng buộc owner: 0 chi phí hosting, không thêm thẻ thanh toán, không b
 | Lớp | Lựa chọn | Ghi chú |
 |---|---|---|
 | Link cố định | Web client tĩnh `web/` trên Cloudflare Pages hoặc GitHub Pages | GitHub Pages free cần repo public; nếu repo chính private dùng Pages của Cloudflare hoặc repo public riêng chỉ chứa `web/` |
-| Inference | Docker Compose GPU trên PC: `api` (FastAPI + student + fallback local, wrap `cascade()` đã freeze), `ocr` (PaddleOCR CPU, lock riêng), reverse proxy local | 1 worker, GPU semaphore 1, hàng chờ 4 → 429; weights/bundle mount chỉ đọc, `release.json` có hash |
+| Inference | Docker Compose GPU trên PC (`infra/docker/compose.gpu.yml`): `api` (FastAPI + student + fallback local, wrap `cascade()` đã freeze; PaddleOCR CPU chạy worker con trong venv OCR riêng của cùng image, ADR-P6-005), `proxy` Caddy local | 1 worker, GPU semaphore 1, hàng chờ 4 → 429; repo/weights mount chỉ đọc, `release.json` có hash (`vidoclens.serving.release`) |
 | Đường vào | Tailscale Funnel, gói Personal miễn phí, HTTPS `*.ts.net` | TLS kết thúc trên PC theo tài liệu Tailscale; Funnel đang beta, băng thông có giới hạn không công bố |
 | Bảo vệ | Mã truy cập (hash trong `.env` local), rate limit, CORS chỉ origin web client, upload §17.1, không lưu ảnh | Trang tĩnh không giữ bí mật; log không chứa ảnh/OCR/câu hỏi/đáp án |
 | Khi PC tắt | Trang hiện offline + kết quả lưu sẵn trên ảnh tổng hợp mới | Ghi rõ không phải inference trực tiếp; không dùng ảnh dataset |
@@ -992,7 +992,7 @@ Cảnh báo ban đầu: OOM bất kỳ; readiness fail liên tục >60s; provide
 
 Backup tối thiểu: SOT/ADR/config, split/dedup manifests, label provenance, ledger, experiment manifests và release bundles. Raw dataset có thể lưu bản riêng hoặc tái tải nếu quyền/khả dụng cho phép; manifest phải phân biệt hai trường hợp. Backup SQLite bằng cơ chế consistent snapshot, không copy tùy tiện file đang ghi.
 
-Target nội bộ: RPO 24 giờ cho metadata thí nghiệm và RTO 4 giờ cho demo, cần đo qua restore drill trước khi công bố. Chưa diễn tập thì là target. Kiểm tra checksum backup; giữ ít nhất một bản tách khỏi ổ dữ liệu chính.
+Target nội bộ: RPO 24 giờ cho metadata thí nghiệm và RTO 4 giờ cho demo, cần đo qua restore drill trước khi công bố. Chưa diễn tập thì là target. Công cụ v1 (ADR-P6-005): `python -m vidoclens.serving.release backup|restore-check` đóng gói metadata trên (ledger qua SQLite online backup, không `.env`, không dữ liệu thô/weights) kèm checksum; diễn tập backup/restore metadata đạt ngày 02/12/2026, RPO/RTO và rollback GPU chưa đo. Kiểm tra checksum backup; giữ ít nhất một bản tách khỏi ổ dữ liệu chính.
 
 Runbook phải có: GPU OOM, model/adapter mismatch, OCR unavailable, provider 429/outage, budget exhausted, disk full/cache corruption, mất điện và lộ secret. Response mặc định giảm phục vụ/abstain rõ ràng, không bỏ verifier hoặc tự bật cloud để che sự cố. Chi tiết ở [DEPLOYMENT](docs/runbooks/DEPLOYMENT.md) và [INCIDENTS](docs/runbooks/INCIDENTS.md).
 
@@ -1142,6 +1142,7 @@ ViDocLens/
 │   ├── student/phase3_gold_v2.json  # Config Pydantic thực thi
 │   ├── verifier/, ood/              # Đăng ký trước Phase 5
 │   ├── kie/synthetic_kie_v1.json    # Track B (ADR-P6-003)
+│   ├── showcase/gallery_v1.json     # Bộ kết quả lưu sẵn cho web (ADR-P6-005)
 │   └── final_suite/runner_v1.json   # Final suite (ADR-P6-004)
 ├── src/vidoclens/
 │   ├── __init__.py, __main__.py, cli.py
@@ -1157,7 +1158,8 @@ ViDocLens/
 │   ├── eval/                        # Metrics/bootstrap/report
 │   ├── kie/                         # Track B: câu hỏi, chuẩn hóa, dữ liệu tổng hợp, đánh giá
 │   ├── final_suite/                 # Runner final suite có grant/seal (ADR-P6-004)
-│   └── serving/                     # API, pipeline bọc cascade, OCR worker, smoke (ADR-P6-002)
+│   └── serving/                     # API, pipeline bọc cascade, OCR worker, smoke (ADR-P6-002);
+│                                    # release/backup, load test, gallery (ADR-P6-005)
 ├── app/demo.py                      # Gradio client local tùy chọn
 ├── web/                             # Web client tĩnh công khai (Phase 6, ADR-P6-001; chưa deploy)
 ├── prompts/                         # Prompt text được version
@@ -1178,7 +1180,7 @@ ViDocLens/
 ├── artifacts/                       # Checkpoints/adapters/runs/releases
 ├── reports/                         # Tables/figures, review trước publish
 ├── notebooks/                       # EDA/analysis; logic chuẩn ở src
-└── infra/                           # Locks, script cài runtime WSL; GPU compose/proxy khi triển khai
+└── infra/                           # Locks, script cài runtime WSL; docker/ (image GPU, compose, Caddy)
 ```
 
 `schemas/` được sinh từ Pydantic, không sửa tay rồi bỏ lệch code. YAML là bản tóm tắt thiết kế có comment/status, không có runner đọc toàn bộ pipeline; mỗi phase dùng config JSON Pydantic riêng. Nếu sau này thêm config loader chung: validate typed schema, cấm unknown fields, resolve defaults, dump resolved config và hash. Env chỉ override runtime secrets/paths/policy được khai báo; không để biến môi trường âm thầm thay hyperparameter confirmatory run.
@@ -1249,9 +1251,9 @@ Phase 4–6 dùng module riêng: `python -m vidoclens.filtering`, `vidoclens.dis
 
 Các bước foundation → G5 đã hoàn tất. Thứ tự còn lại (chi tiết ở [STATUS](docs/STATUS.md)):
 
-1. Owner commit thay đổi Phase 6, cấp grant, chạy final suite theo phiên rồi `seal` và `score`.
-2. Docker GPU (api + ocr) + reverse proxy local; smoke qua URL Funnel thật.
-3. Bộ kết quả lưu sẵn trên ảnh tổng hợp mới; load 100 request; diễn tập backup/rollback.
+1. Chạy hết final suite theo phiên (grant 01/12/2026, đang chạy) rồi `seal` và `score`.
+2. Smoke GPU stack `infra/docker` (parity với `serving_smoke_v1`), rồi smoke qua URL Funnel thật.
+3. Chạy bộ kết quả lưu sẵn (ảnh đã render, ADR-P6-005); load 100 request; diễn tập backup/restore và rollback.
 4. Deploy web client lên Pages + mở Funnel theo khung giờ; audit G6.
 5. Phase 7: báo cáo, data/model card hoàn chỉnh, gói tái lập.
 

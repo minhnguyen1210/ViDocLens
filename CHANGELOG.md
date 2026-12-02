@@ -5,6 +5,45 @@ Ghi thay đổi đáng chú ý; tiến độ và evidence ở [STATUS](docs/STAT
 
 ## Unreleased
 
+### Phase 6 đóng gói serving, release/backup, load, gallery — local (02/12/2026)
+
+- ADR-P6-005, SOT v1.23: `infra/docker/gpu.Dockerfile` (Python 3.11.14 + hai venv từ hash lock, base pin digest),
+  `compose.gpu.yml` (`api` GPU chỉ đọc, uid 1000; `proxy` Caddy chỉ `127.0.0.1:8080`), `Caddyfile`. OCR chạy worker
+  con trong cùng image (không tách container `ocr`). Kiểm trên CPU; **chưa chạy GPU**.
+- `vidoclens.serving.release` (release.json, verify, backup metadata + ledger, restore-check),
+  `vidoclens.serving.loadtest` (100 request, không chấm), `vidoclens.serving.gallery` + `configs/showcase/gallery_v1.json`
+  (6 hóa đơn tổng hợp mới, font DejaVu Sans, ảnh ở `web/gallery/images`); 12 unit test mới.
+- Runbook DEPLOYMENT có trình tự stack GPU, load, gallery, backup/restore, rollback; `infra/README.md` cập nhật.
+- Rà soát sau phiên 3: compose mount `artifacts/`, `data/` riêng + `VIDOCLENS_CODE_DIR` cho rollback (kiểm CPU:
+  identity trùng); `loadtest` không tạo file báo cáo trước khi chạy xong; sửa bảng STATUS; đồng bộ README,
+  MODEL_CARD, TEST_PLAN, DATA_CARD, DATA_ACCESS_REGISTER, configs; runbook final suite ghi đồng hồ monotonic WSL
+  chậm ~2,1% (giải thích phiên kéo dài ~3,6 giờ thực).
+- Rà soát sau phiên 4: README ghi `1e39233` đã push và CI pass; runbook DEPLOYMENT bổ sung mã truy cập cho bước
+  gallery; runbook FINAL_SUITE ghi số phiên students thực tế (~10–11).
+- Trước khi commit (sau phiên 5): mô phỏng CI trên bản sao sạch các file sẽ commit — pytest 681 passed/3 skipped,
+  Ruff, repo policy, schemas, compose đạt.
+
+### Phase 6 final suite `final_suite_v1` — đang chạy (01/12/2026)
+
+- Phiên 0 trên commit `1e39233` (cây sạch): `check` khớp plan `1e0e8758…`, 12 hệ thống, 950 ảnh test; grant ghi
+  nguyên văn lời cho phép của owner (10:07:16 UTC); `prepare` 8.514 câu = test 6.500 (950 tài liệu, 949 ảnh
+  khác nhau, 673 nhóm trùng lặp) + OOD 2.014 (lát A 1.172, lát B 842), 1.396 tài liệu; `items.jsonl` không có
+  trường đáp án; `sources.json` 16 file khớp đĩa. Chưa chấm, chưa mở gold.
+- Phiên 1 (10:08–13:45 UTC, students GPU + OCR CPU song song, `--hours 3.5`): OCR **xong 1.396/1.396** tài
+  liệu (status ok 1.396, 3,24 giờ); students 10.069 câu: L2/17 xong 8.514/8.514, L2/42 1.555/8.514 (status
+  answered 100%, thứ tự và qid đúng). Hai phiên ghi `sessions.jsonl`, fingerprint trùng `prepare`; nguồn
+  không đổi; chưa seal, chưa chấm. Còn 92.099 câu student (~33 giờ theo tốc độ thực) + teacher.
+- Phiên 2 (15:09–18:19 UTC, `students --hours 3.5`): owner yêu cầu dừng sớm, dừng bằng SIGINT sau 3,17 giờ
+  (exit 130, không có dòng trong `sessions.jsonl` — đúng quy tắc runbook). Ghi 9.080 câu: L2/42 xong 8.514/8.514,
+  L2/2026 2.121/8.514; mọi dòng nguyên vẹn, answered 100%, đúng thứ tự; nguồn không đổi. Lần gọi `students`
+  tiếp theo chạy tiếp từ câu 2.122 của L2/2026. Tổng student 19.149/102.168.
+- Phiên 3 (02/12, 01:48–05:26 UTC, chạy tiếp phiên 2): 9.785 câu, L2/2026 xong, P1-full/17 3.392/8.514; dữ liệu
+  nguyên vẹn, nguồn không đổi. Tổng student 28.934/102.168.
+- Phiên 4 (02/12, 06:05–09:44 UTC): 10.040 câu, P1-full/17 xong, P1-full/42 4.918/8.514; dữ liệu nguyên vẹn,
+  nguồn không đổi, chưa seal. Tổng student 38.974/102.168.
+- Phiên 5 (02/12, 11:49–15:27 UTC): 9.939 câu, P1-full/42 xong, P1-full/2026 6.343/8.514; dữ liệu nguyên vẹn,
+  nguồn không đổi, chưa seal. Tổng student 48.913/102.168.
+
 ### Phase 6 final-suite runner — local (01/12/2026)
 
 - ADR-P6-004: `vidoclens.final_suite` (check/authorize/prepare/ocr/students/teacher/seal/score), đăng ký

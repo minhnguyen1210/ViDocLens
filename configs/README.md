@@ -10,6 +10,7 @@ Executable configs are typed JSON or YAML read by a specific consumer:
 | `ood/*.json` | Reference OOD v1/v2 and the AI spot-check protocol (Phase 5) |
 | `kie/synthetic_kie_v1.json` | Track B synthetic gold (ADR-P6-003); hash-bound, keep bytes exact |
 | `final_suite/runner_v1.json` | Final-suite registration (ADR-P6-004) |
+| `showcase/gallery_v1.json` | `python -m vidoclens.serving.gallery` — web precomputed gallery on new synthetic receipts (ADR-P6-005) |
 | `teacher/*` | Historical Phase 2 OpenAI benchmark (ADR-P5-004); cache replay only |
 
 The other YAML files (`base.yaml`, `data/`, `ocr/`, `student/qwen3_vl_2b.yaml`, `eval/`,
