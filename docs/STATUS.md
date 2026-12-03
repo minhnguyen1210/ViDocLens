@@ -1,11 +1,12 @@
 # Trạng thái ViDocLens
 
-Cập nhật 02/12/2026. **G0–G5 đạt local**; Phase 6 đang làm, Phase 7 chưa làm. SOT v1.23 / ADR-P6-005. [Kết quả Phase 5](PHASE5_RESULTS.md).
-Không có release, chưa deploy. Final suite `artifacts/phase6/final_suite_v1` **đang chạy** (grant 01/12; phiên 0–5
-đã chạy, phiên 2 dừng sớm theo owner: OCR 1.396/1.396, student 5/12 hệ thống + 6.343 câu; chưa teacher, chưa seal,
+Cập nhật 03/12/2026. **G0–G5 đạt local**; Phase 6 đang làm, Phase 7 chưa làm. SOT v1.23 / ADR-P6-005. [Kết quả Phase 5](PHASE5_RESULTS.md).
+Không có release, chưa deploy. Final suite `artifacts/phase6/final_suite_v1` **đang chạy** (grant 01/12; phiên 0–8
+đã chạy, phiên 2 dừng sớm theo owner, phiên 6–7 ngắn 1 giờ/0,5 giờ, phiên 8 `--hours 4`: OCR 1.396/1.396, student 7/12 hệ thống + 4.783 câu; chưa teacher, chưa seal,
 chưa chấm). API đã chạy inference thật trên PC/WSL khi được cấu hình.
-Thay đổi Phase 6 đã commit `1e39233` trên `main` (owner tự commit/push; `origin/main` trỏ `1e39233`, GitHub CI
-`foundation-ci` run 46620784373 success). Phần ADR-P6-005 và nhật ký phiên 3–5 (02/12): owner tự commit/push sau bàn giao; chưa có GitHub CI cho phần này.
+Thay đổi Phase 6 đã commit `1e39233` trên `main` (owner tự commit/push, GitHub CI
+`foundation-ci` run 46620784373 success). Phần ADR-P6-005 và nhật ký phiên 3–5 (02/12) đã commit/push `d994f7d`, GitHub CI `foundation-ci` run 46916655307
+success. Nhật ký phiên 6–8 (02–03/12): owner tự commit/push sau bàn giao; chưa ghi GitHub CI cho phần này.
 
 **01/12 — serving thật (ADR-P6-002):** `/v1/vqa` gọi pipeline thật (OCR worker venv OCR + student 2B +
 fallback 8B + `cascade()` đã freeze, không sửa file trong implementation hash). Smoke GPU
@@ -63,7 +64,7 @@ target, owner freeze kèm hạn chế, ADR-P5-005). Chi tiết snapshot trước
 | P6-004 web client `web/` | done local | HTML/JS tĩnh: readiness, upload, overlay evidence, offline + bộ lưu sẵn; kiểm trên trình duyệt với API FIXTURE. Ảnh bộ lưu sẵn đã render (`web/gallery/images`, P6-008); `gallery.json` còn rỗng tới khi chạy GPU |
 | P6-005 Docker GPU + Funnel | in_progress | ADR-P6-005: image `vidoclens-serving` (`infra/docker/gpu.Dockerfile`, 12,3 GB, base pin digest) + `compose.gpu.yml` + proxy Caddy; **kiểm trên CPU 02/12**: package khớp lock 71/71 (ML) và 91/91 (OCR), OCR trong container trùng venv WSL (42/42 span, cùng digest), proxy đúng 200/401/404/413/CORS, chỉ publish `127.0.0.1:8080`. **Chưa chạy GPU** (chờ final suite), chưa bật Funnel |
 | P6-006 Track B | done local | 201 tài liệu tổng hợp; exact tên 28,9%, địa chỉ 0,5%, ngày 90,0%, tổng tiền 53,7%; selective 84/13/92/92%; document exact 0% (chi tiết [data card](data/KIE_SYNTHETIC_V1.md)) |
-| P6-007 runner + chạy final suite | in_progress | Runner ADR-P6-004 đã commit `1e39233`; pilot dev_select 12 hệ thống × 12 QA trùng lịch sử 12/12 (`final_suite_pilot_v5`). **Run thật `final_suite_v1`:** phiên 0 xong 01/12 (grant nguyên văn owner; 8.514 câu = test 6.500 + OOD 2.014; 1.396 tài liệu); phiên 1 xong (OCR **1.396/1.396**; L2/17 xong); phiên 2 dừng sớm theo owner (L2/42 xong, L2/2026 2.121/8.514); phiên 3 (02/12) xong L2/2026, P1-full/17 3.392/8.514; phiên 4 (02/12) xong P1-full/17, P1-full/42 4.918/8.514; phiên 5 (02/12) xong P1-full/42, P1-full/2026 6.343/8.514. Student **48.913/102.168**; còn 53.255 câu (~19,5 giờ thực ≈ 6 phiên `students --hours 3.5`, phiên cuối ngắn), rồi teacher (1–2 phiên), `seal`, `score` ([runbook](runbooks/FINAL_SUITE.md)) |
+| P6-007 runner + chạy final suite | in_progress | Runner ADR-P6-004 đã commit `1e39233`; pilot dev_select 12 hệ thống × 12 QA trùng lịch sử 12/12 (`final_suite_pilot_v5`). **Run thật `final_suite_v1`:** phiên 0 xong 01/12 (grant nguyên văn owner; 8.514 câu = test 6.500 + OOD 2.014; 1.396 tài liệu); phiên 1 xong (OCR **1.396/1.396**; L2/17 xong); phiên 2 dừng sớm theo owner (L2/42 xong, L2/2026 2.121/8.514); phiên 3 (02/12) xong L2/2026, P1-full/17 3.392/8.514; phiên 4 (02/12) xong P1-full/17, P1-full/42 4.918/8.514; phiên 5 (02/12) xong P1-full/42, P1-full/2026 6.343/8.514; phiên 6 (02/12, `--hours 1` theo owner) xong P1-full/2026, P1-size/17 699/8.514; phiên 7 (02/12, `--hours 0.5` theo owner) P1-size/17 2.081/8.514; phiên 8 (03/12, `--hours 4` theo owner) xong P1-size/17, P1-size/42 4.783/8.514. Student **64.381/102.168**; còn 37.787 câu (~14,6 giờ thực ≈ 4 phiên `students --hours 3.5`), rồi teacher (1–2 phiên), `seal`, `score` ([runbook](runbooks/FINAL_SUITE.md)) |
 | P6-008 release/backup/load/gallery | done local (chưa chạy GPU) | ADR-P6-005: `serving.release` (release.json, verify, backup, restore-check), `serving.loadtest`, `serving.gallery` + 12 test. Diễn tập backup/restore trên repo thật: release drill `6aee0d15ce7cdf7e` verify ok, backup 153 file → restore-check ok, 0 khác biệt. Bố cục rollback (code từ `git archive` commit cũ, artifacts/data từ checkout chính) kiểm trên CPU: identity serving trùng. Gallery: 10 ảnh tổng hợp mới (DejaVu Sans), chọn 6 trước khi có output model. Còn: load 100 request, chạy gallery, diễn tập rollback trọn (cần GPU) |
 | 6 (còn lại) | in_progress | Chạy hết final suite → seal/score; sau đó (GPU): smoke stack container, load 100 request, chạy gallery, diễn tập rollback, mở Funnel; owner: tài khoản Pages, mã truy cập, khung giờ; audit G6 |
 | 7 | planned | Báo cáo, data/model card hoàn chỉnh, gói tái lập |
@@ -177,6 +178,33 @@ dev_select (rule phát triển từ chính lỗi v1); target local coverage ≥7
 6. Nếu muốn claim xác nhận/release mạnh hơn: thêm human spot-check thật cho OOD (§7.5), không bắt buộc cho G5.
 
 ## Kết quả kiểm tra (mới nhất trước)
+
+- **Rà soát sau phiên 8 (03/12, chưa chạy phiên 9):** đọc lại diff README/STATUS/CHANGELOG từng dòng; sửa câu cũ
+  `origin/main` trỏ `1e39233`, câu trạng thái commit nhật ký phiên 6–8, mục Phase 5 README (final suite nay đang chạy),
+  ghi chú đồng hồ/thông lượng trong runbook FINAL_SUITE; số câu khớp `progress` (64.381 = 7 × 8.514 + 4.783). Kiểm tra
+  local Windows: Ruff check/format pass 261 file, 105 schemas match, repo policy PASS 470 file, `doctor` ok,
+  61 file Markdown 0 liên kết hỏng, `git diff --check` sạch, pytest **674 passed/10 skipped**. Chỉ sửa docs.
+
+- **Final suite phiên 8 (03/12, 11:09–15:30 UTC, `--hours 4` theo yêu cầu owner):** trước phiên: GPU trống, không
+  container, không tiến trình cũ, 16 file `SOURCES` khớp hash, chưa seal. Thoát mã 0 sau 4,34 giờ thực; ghi 11.216
+  câu (~2.590 câu/giờ thực): P1-size/17 xong 8.514/8.514, P1-size/42 4.783/8.514; answered 100%, qid duy nhất, đúng thứ tự, mọi file kết thúc
+  bằng dòng trọn. `sessions.jsonl` 8 dòng (phiên này `hours_budget` 4.0), cùng fingerprint `bd2eed77…`, driver 617.42;
+  `SOURCES` không đổi; chưa seal; không còn tiến trình final suite. Không chấm, không mở gold/reference. Tổng `seconds` các câu của phiên là 3,98 giờ
+  (đồng hồ monotonic WSL) so với 4,34 giờ thực, tức chênh ~8% thay vì ~2,1% như phiên 3–5; System log Windows không
+  có sự kiện sleep/resume trong phiên; chưa xác định nguyên nhân, không ảnh hưởng kết quả (chỉ ảnh hưởng độ dài phiên).
+
+- **Final suite phiên 7 (02/12, 16:55–17:27 UTC, `--hours 0.5` theo yêu cầu owner):** trước phiên: GPU trống, không
+  container, không tiến trình cũ, 16 file `SOURCES` khớp hash, chưa seal. Thoát mã 0 sau 31 phút thực; ghi 1.382 câu:
+  P1-size/17 2.081/8.514; answered 100%, qid duy nhất, đúng thứ tự, mọi file kết thúc bằng dòng trọn.
+  `sessions.jsonl` 7 dòng (phiên này `hours_budget` 0.5), cùng fingerprint `bd2eed77…`, driver 617.42; `SOURCES`
+  không đổi; chưa seal; không còn tiến trình final suite. Không chấm, không mở gold/reference.
+
+- **Final suite phiên 6 (02/12, 15:39–16:41 UTC, `--hours 1` theo yêu cầu owner):** trước phiên: owner đã commit/push
+  `d994f7d` (cây sạch, `main` = `origin/main`), GPU trống, không container, 16 file `SOURCES` khớp hash, chưa seal.
+  Thoát mã 0 sau 1,03 giờ thực; ghi 2.870 câu (~2.770 câu/giờ thực): P1-full/2026 xong 8.514/8.514, P1-size/17
+  699/8.514; answered 100%, qid duy nhất, đúng thứ tự, mọi file kết thúc bằng dòng trọn. `sessions.jsonl` 6 dòng
+  (phiên này `hours_budget` 1.0), cùng fingerprint `bd2eed77…`, driver 617.42; `SOURCES` không đổi; chưa seal;
+  không còn tiến trình final suite. Không chấm, không mở gold/reference.
 
 - **Rà soát trước khi owner commit (02/12, sau phiên 5, chưa chạy phiên 6):** đọc lại diff STATUS/CHANGELOG/README;
   danh sách file sẽ commit gồm 15 file sửa và 16 file mới (code/test/config ADR-P6-005, `infra/docker`, 6 ảnh tổng

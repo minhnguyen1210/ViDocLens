@@ -43,6 +43,14 @@ Ghi thay đổi đáng chú ý; tiến độ và evidence ở [STATUS](docs/STAT
   nguồn không đổi, chưa seal. Tổng student 38.974/102.168.
 - Phiên 5 (02/12, 11:49–15:27 UTC): 9.939 câu, P1-full/42 xong, P1-full/2026 6.343/8.514; dữ liệu nguyên vẹn,
   nguồn không đổi, chưa seal. Tổng student 48.913/102.168.
+- Phiên 6 (02/12, 15:39–16:41 UTC, `--hours 1` theo owner, sau commit `d994f7d`): 2.870 câu, P1-full/2026 xong,
+  P1-size/17 699/8.514; dữ liệu nguyên vẹn, nguồn không đổi, chưa seal. Tổng student 51.783/102.168.
+- Phiên 7 (02/12, 16:55–17:27 UTC, `--hours 0.5` theo owner): 1.382 câu, P1-size/17 2.081/8.514; dữ liệu nguyên
+  vẹn, nguồn không đổi, chưa seal. Tổng student 53.165/102.168.
+- Phiên 8 (03/12, 11:09–15:30 UTC, `--hours 4` theo owner): 11.216 câu, P1-size/17 xong, P1-size/42 4.783/8.514;
+  dữ liệu nguyên vẹn, nguồn không đổi, chưa seal. Tổng student 64.381/102.168.
+- Rà soát sau phiên 8: sửa câu cũ về `origin/main` trong STATUS và mục Phase 5 README; runbook FINAL_SUITE ghi độ
+  lệch đồng hồ phiên 8 (~8%) và thông lượng 2.600–2.900 câu/giờ thực.
 
 ### Phase 6 final-suite runner — local (01/12/2026)
 
