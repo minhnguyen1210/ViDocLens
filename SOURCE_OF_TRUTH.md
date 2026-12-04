@@ -1,6 +1,6 @@
 # ViDocLens — Source of Truth
 
-> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.23**, ngày **02/12/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G5 đạt local** (G5 ngày 30/11/2026, ADR-P5-007: OOD spot-check do AI theo chỉ dẫn owner, không phải human review). Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4–5 hoàn tất local theo G4/G5; Phase 6 đang làm: serving thật local (ADR-P6-002), Track B và bảo vệ API (ADR-P6-003), runner final suite chạy theo phiên, đã cấp grant 01/12/2026 và đang chạy (ADR-P6-004); image serving GPU, proxy, công cụ release/backup/load và bộ kết quả lưu sẵn đã viết, chưa smoke GPU (ADR-P6-005). Phase 7 chưa làm. **Từ 30/11/2026 (ADR-P5-004) dự án không dùng API trả phí:** fallback/teacher-all là VLM open-weight local; API OpenAI chỉ còn là bằng chứng lịch sử Phase 2. **Từ 01/12/2026 (ADR-P6-001) demo công khai v1 là kế hoạch miễn phí, không thẻ:** web client tĩnh (Cloudflare Pages/GitHub Pages) gọi inference thật trên PC chủ dự án qua Tailscale Funnel, theo khung giờ, không cam kết 24/7; chưa triển khai. Kết quả mới nhất xem STATUS.
+> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.24**, ngày **04/12/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G5 đạt local** (G5 ngày 30/11/2026, ADR-P5-007: OOD spot-check do AI theo chỉ dẫn owner, không phải human review). Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4–5 hoàn tất local theo G4/G5; Phase 6 đang làm: serving thật local (ADR-P6-002), Track B và bảo vệ API (ADR-P6-003), runner final suite chạy theo phiên, đã cấp grant 01/12/2026 và đang chạy (ADR-P6-004); image serving GPU, proxy, công cụ release/backup/load và bộ kết quả lưu sẵn đã viết, chưa smoke GPU (ADR-P6-005); log JSON và `/metrics` nội bộ (ADR-P6-006). Phase 7 chưa làm. **Từ 30/11/2026 (ADR-P5-004) dự án không dùng API trả phí:** fallback/teacher-all là VLM open-weight local; API OpenAI chỉ còn là bằng chứng lịch sử Phase 2. **Từ 01/12/2026 (ADR-P6-001) demo công khai v1 là kế hoạch miễn phí, không thẻ:** web client tĩnh (Cloudflare Pages/GitHub Pages) gọi inference thật trên PC chủ dự án qua Tailscale Funnel, theo khung giờ, không cam kết 24/7; chưa triển khai. Kết quả mới nhất xem STATUS.
 >
 > Ý tưởng gốc được giữ nguyên trong [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md). Từ phiên bản này, mọi quyết định thực thi phải theo tài liệu này. Những câu tự nhận “source of truth” trong bản ý tưởng là bối cảnh lịch sử. Tiến độ thực tế ở [docs/STATUS.md](docs/STATUS.md); quyết định thay đổi ở [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -173,7 +173,7 @@ Ghi file qua temporary file rồi atomic rename; ghi cache/ledger bằng transac
 | Experiment | JSON config Pydantic đăng ký trước + run manifest/checksum; YAML trong `configs/` chỉ là tóm tắt thiết kế | DEFAULT; MLflow không dùng |
 | Kiểm thử | pytest, Ruff, API TestClient; GPU smoke tách CI CPU | DEFAULT |
 | Đóng gói | Docker, Compose; Linux GPU runtime đã xác minh NVIDIA | DEFAULT đích triển khai |
-| Vận hành | Log JSON, metrics Prometheus-compatible ở Phase 6; HTTPS qua Tailscale Funnel + reverse proxy local (ADR-P6-001) | TARGET |
+| Vận hành | Log JSON và `GET /metrics` dạng text Prometheus, chỉ nội bộ (ADR-P6-006); HTTPS qua Tailscale Funnel + reverse proxy local (ADR-P6-001) | Log/metrics: đã có, kiểm unit test; Funnel: TARGET |
 
 **Không ghi một tập version CUDA/Torch/Transformers đoán là đã tương thích.** Phase 0 phải tạo lock từ môi trường đã chạy: driver, CUDA runtime của wheel/container, Python, torch, transformers, peft, accelerate, bitsandbytes, processor và model revision. Candidate Qwen3-VL có hỗ trợ trong Transformers nhưng điều đó không bảo đảm đủ VRAM cho mọi cấu hình. [Tài liệu Qwen3-VL](https://huggingface.co/docs/transformers/model_doc/qwen3_vl).
 
@@ -800,7 +800,7 @@ Tạo KIE gold trên tập ảnh có quyền, group-disjoint với training và 
 | `GET /health/ready` | Readiness theo model/OCR/config | Đã có: 503 `model_not_configured`/`model_loading`/`model_load_failed:<Type>`; 200 kèm `ServingIdentity` khi pipeline thật đã nạp (ADR-P6-002) |
 | `POST /v1/vqa` | Multipart `image`, `question`, `mode` (`cascade` mặc định = student + fallback local; `local` = chỉ student, ADR-P6-003), header `X-Access-Code` khi bật → `VqaResponse` | Đã nối pipeline thật (ADR-P6-002): 200 answered/abstained; 503 `model_not_ready` khi chưa nạp; 429 khi hàng chờ đầy |
 | `POST /v1/extract` | Multipart image + `mode` → `KieResponse` 4 trường | Đã có (ADR-P6-003): một lượt OCR, 4 câu hỏi chuẩn qua cùng cascade; 503 khi chưa nạp |
-| `GET /metrics` | Runtime counters/histograms, giới hạn nội bộ | Phase 6, chưa có |
+| `GET /metrics` | Runtime counters/histograms, giới hạn nội bộ | Đã có (ADR-P6-006): text Prometheus, proxy không chuyển tiếp, cần mã truy cập khi bật |
 
 Namespace `/v1` là chuẩn thay cho `/vqa`/`/extract` không version của bản phác thảo. OpenAPI generated từ code, không viết một API contract khác không kiểm tra tương thích.
 
@@ -976,6 +976,8 @@ Ràng buộc owner: 0 chi phí hosting, không thêm thẻ thanh toán, không b
 Log JSON: request/run ID, release ID, mode, duration từng stage, image dimensions (không ảnh), cache hit/miss, route/reason, token usage/cost và lỗi đã redact. Không log raw question/OCR/answer/PII mặc định; nghiên cứu cần content thì lưu ở artifact có quyền, không stdout public.
 
 Metrics: request/error/timeout rate, queue depth, OCR latency, inference latency, fallback/abstain/ambiguous rates, fallback circuit state, fallback GPU-giây, GPU memory, disk usage. Không dùng document ID/request ID làm label Prometheus có cardinality vô hạn.
+
+Hiện trạng (ADR-P6-006): log JSON mỗi request có request ID, mode, route, mã HTTP, trạng thái/nguồn/reason và thời gian từng stage; metrics có ready, queue depth, request theo route/mã, kết quả theo mode/trạng thái/nguồn, số lần fallback, thời gian stage và histogram latency. Chưa có release ID trong log, GPU memory, disk usage, trạng thái circuit; chưa có alert.
 
 Cảnh báo ban đầu: OOM bất kỳ; readiness fail liên tục >60s; provider error >20% trên ít nhất 20 attempts/5 phút; disk còn <15%; budget còn <10%; p95 vượt target trong cửa sổ đủ mẫu. Demo ít traffic phải có sample-count guard để không tạo cảnh báo giả. Chỉ đặt dashboard/alert sau khi metrics thực sự có dữ liệu.
 
@@ -1159,7 +1161,8 @@ ViDocLens/
 │   ├── kie/                         # Track B: câu hỏi, chuẩn hóa, dữ liệu tổng hợp, đánh giá
 │   ├── final_suite/                 # Runner final suite có grant/seal (ADR-P6-004)
 │   └── serving/                     # API, pipeline bọc cascade, OCR worker, smoke (ADR-P6-002);
-│                                    # release/backup, load test, gallery (ADR-P6-005)
+│                                    # release/backup, load test, gallery (ADR-P6-005);
+│                                    # log JSON + /metrics (ADR-P6-006)
 ├── app/demo.py                      # Gradio client local tùy chọn
 ├── web/                             # Web client tĩnh công khai (Phase 6, ADR-P6-001; chưa deploy)
 ├── prompts/                         # Prompt text được version

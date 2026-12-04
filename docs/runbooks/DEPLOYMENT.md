@@ -45,7 +45,7 @@ chạy trong WSL tại repo root, user `vidoclens` (Docker không cần sudo).
    healthy (readiness 200; ngoài container đã đo nạp 273 s, trong container chưa đo). `.env` chỉ được chứa hash mã
    truy cập, CORS origin và rate limit (SOT §21.2), không chứa bí mật.
 4. Smoke qua proxy `http://127.0.0.1:8080`: `/health/ready` 200 kèm identity; `/v1/vqa` đúng mã → 200;
-   sai mã → 401; `/docs` → 404; body > 11 MB → 413.
+   sai mã → 401; `/docs` → 404; `/metrics` → 404 (chỉ nội bộ, ADR-P6-006); body > 11 MB → 413.
 5. Tải 100 request (ảnh tổng hợp mới, không dùng ảnh dataset):
    `VIDOCLENS_ACCESS_CODE=… $PY -m vidoclens.serving.loadtest --base-url http://127.0.0.1:8080
    --images web/gallery/images --extract-every 10 --sample-gpu --output artifacts/phase6/load_v1/report.json`
@@ -83,6 +83,15 @@ Lệnh chạy nền móng hiện có nằm trong README. Image/config GPU thực
 ## Quan sát và lưu trữ
 
 Log structured gồm request/run ID, release ID, mode, timing từng stage, reason codes và số đo usage. Không ghi ảnh/OCR đầy đủ, secrets hoặc nội dung chứng từ vào log vận hành mặc định. Phân biệt chất lượng offline với số đo online: lượng OCR-supported response không phải online accuracy.
+
+Đã có trong API (ADR-P6-006, kiểm bằng unit test, chưa chạy trên GPU): mỗi request ngoài `/health/*` và `/metrics` ghi
+một dòng JSON ra stderr (`docker compose ... logs api`) gồm thời điểm, route, mã HTTP, thời gian, request ID, mode, trạng
+thái/nguồn/reason và thời gian từng bước; không có câu hỏi, câu trả lời, evidence, ảnh, địa chỉ client hay mã truy cập.
+`GET /metrics` (định dạng text Prometheus) gồm ready, hàng chờ, số request theo route/mã, kết quả theo mode/trạng
+thái/nguồn, số lần gọi fallback, thời gian từng bước và histogram độ trễ. Proxy không chuyển tiếp `/metrics`; đọc trong
+container: `docker compose ... exec api /opt/venvs/ml/bin/python -c "import urllib.request as u;
+print(u.urlopen('http://127.0.0.1:8000/metrics').read().decode())"` (khi bật mã truy cập, thêm header `X-Access-Code`).
+Chưa có: release ID trong log, GPU memory, dung lượng đĩa, trạng thái circuit fallback; chưa đặt alert.
 
 Theo dõi liveness/readiness, latency p50/p95, queue depth, error/abstention/fallback rates, fallback GPU-giây, GPU memory và OCR failure. Ngưỡng alert được chốt từ pilot; không hứa SLO khi chưa đo. Upload tạm phải hết hạn và được dọn, kể cả request lỗi.
 

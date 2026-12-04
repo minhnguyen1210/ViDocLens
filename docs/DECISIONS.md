@@ -153,6 +153,31 @@ Thay thế ADR nào:
 
 Những thay đổi bắt buộc có ADR: đổi bài toán chính, nguồn gold, split, preprocessing metric, teacher/student, policy dữ liệu ra ngoài, tiêu chí nhận release hoặc cắt một đầu ra cam kết.
 
+## ADR-P6-006 — Log JSON và `/metrics` nội bộ cho API (04/12/2026)
+
+- **Trạng thái:** chấp nhận; owner yêu cầu ngày 04/12/2026 "rà soát toàn bộ các task tiếp theo … cái nào có thể
+  làm bây giờ luôn thì bạn hãy làm luôn" trong lúc phiên 10 final suite chạy. Ràng buộc như ADR-P6-005: không dùng
+  GPU, không sửa file thuộc `run.SOURCES`.
+- **Vấn đề:** SOT §17.1/§21.1 và Phase 6 yêu cầu log JSON và metrics; API chưa có cả hai, nên load test, demo theo
+  khung giờ và rollback không có số đo vận hành ngoài output của công cụ load.
+- **Quyết định:**
+  1. `vidoclens.serving.metrics` (không thêm dependency): counter request theo route/mã HTTP (path lạ gộp thành
+     `other` để không tăng cardinality), kết quả theo route/mode/trạng thái/nguồn, số lần fallback, tổng/đếm thời
+     gian từng stage từ `timings_ms`, histogram độ trễ cho `/v1/vqa` và `/v1/extract`, gauge ready và hàng chờ.
+     Label không bao giờ chứa câu hỏi, câu trả lời, ảnh, request ID hay địa chỉ client.
+  2. `GET /metrics` trả text Prometheus 0.0.4, không có trong OpenAPI, cần mã truy cập khi bật; proxy Caddy không
+     chuyển tiếp nên Funnel không lộ route này (allowlist ADR-P6-005 giữ nguyên).
+  3. Mỗi request ngoài `/health/*` và `/metrics` ghi một dòng JSON ra stderr: thời điểm, route, mã HTTP, thời gian;
+     với inference thêm request ID, mode, trạng thái, nguồn, reason, `fallback_attempted` (VQA) hoặc trạng
+     thái/nguồn từng trường (Track B) và `timings_ms`. Không ghi câu hỏi, câu trả lời, evidence, ảnh hay mã truy cập.
+  4. Không đổi `pipeline.py`, `runtime.py`, contract response hay image Docker; mã chạy trong container qua mount
+     code chỉ đọc như ADR-P6-005.
+- **Bằng chứng (04/12/2026, CPU):** test API mới cho metrics, mã truy cập, histogram tích lũy, log JSON không chứa
+  nội dung và metrics Track B; chạy trên Windows và venv ML WSL (chi tiết ở STATUS). Chưa chạy trên GPU/container.
+- **Chưa làm:** release ID trong log, GPU memory, dung lượng đĩa, trạng thái circuit fallback, alert (SOT §21.1:
+  chỉ đặt alert khi metrics có dữ liệu thật).
+- **SOT bị đổi (v1.24):** đầu trang, bảng công nghệ (dòng Vận hành), §17.1, §21.1.
+
 ## ADR-P6-005 — Đóng gói serving GPU, công cụ release/backup/load và bộ kết quả lưu sẵn (02/12/2026)
 
 - **Trạng thái:** chấp nhận; owner yêu cầu ngày 02/12/2026 "rà soát toàn bộ các task tiếp theo … cái nào có thể

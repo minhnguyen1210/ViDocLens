@@ -166,3 +166,9 @@ chạy với API giả (200, mã truy cập đúng/sai 401), không ghi tên/byt
 từ chối khi API khác 200 hoặc ảnh web khác bản render, đăng ký repo hợp lệ và chỉ dùng DejaVu Sans.
 Kiểm stack `infra/docker` trên CPU (package khớp lock, OCR container trùng venv WSL, proxy/auth/CORS, bố cục
 rollback) ghi ở STATUS; smoke GPU trong container chưa làm.
+
+**ADR-P6-006 (04/12/2026):** [test_serving.py](../tests/unit/test_serving.py) thêm 3 cases: `/metrics` đếm route/mã
+(path lạ gộp `other`), kết quả theo mode/trạng thái/nguồn và histogram mà không chứa câu hỏi/path lạ; histogram tích
+lũy, `/metrics` cần mã truy cập khi bật; log JSON đúng một dòng cho inference (không cho health/metrics), chỉ có các
+khóa đã định, không có câu hỏi/câu trả lời/evidence. [test_kie.py](../tests/unit/test_kie.py) kiểm metrics Track B
+(request 200, 4 lượt stage `student`).

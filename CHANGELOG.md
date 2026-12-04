@@ -5,6 +5,13 @@ Ghi thay đổi đáng chú ý; tiến độ và evidence ở [STATUS](docs/STAT
 
 ## Unreleased
 
+### Phase 6 log JSON và `/metrics` — local (04/12/2026)
+
+- ADR-P6-006, SOT v1.24: `vidoclens.serving.metrics`; API có `GET /metrics` (text Prometheus, ngoài OpenAPI, cần mã
+  truy cập khi bật, proxy không chuyển tiếp) và một dòng JSON ra stderr cho mỗi request ngoài health/metrics (request
+  ID, mode, trạng thái/nguồn/reason, thời gian stage; không có nội dung request). Runbook DEPLOYMENT ghi cách đọc.
+  Kiểm bằng unit test trên CPU; chưa chạy GPU/container.
+
 ### Phase 6 đóng gói serving, release/backup, load, gallery — local (02/12/2026)
 
 - ADR-P6-005, SOT v1.23: `infra/docker/gpu.Dockerfile` (Python 3.11.14 + hai venv từ hash lock, base pin digest),
@@ -51,6 +58,8 @@ Ghi thay đổi đáng chú ý; tiến độ và evidence ở [STATUS](docs/STAT
   dữ liệu nguyên vẹn, nguồn không đổi, chưa seal. Tổng student 64.381/102.168.
 - Rà soát sau phiên 8: sửa câu cũ về `origin/main` trong STATUS và mục Phase 5 README; runbook FINAL_SUITE ghi độ
   lệch đồng hồ phiên 8 (~8%) và thông lượng 2.600–2.900 câu/giờ thực.
+- Phiên 9 (03/12, 15:35–16:15 UTC, `--hours 0.65` theo owner, sau commit `5303190`): 2.005 câu, P1-size/42
+  6.788/8.514; dữ liệu nguyên vẹn, nguồn không đổi, chưa seal. Tổng student 66.386/102.168.
 
 ### Phase 6 final-suite runner — local (01/12/2026)
 

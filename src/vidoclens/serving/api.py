@@ -7,6 +7,8 @@ ADR-P6-002: the pipeline loads in the background only when ``VIDOCLENS_SERVING_R
 ADR-P6-003: default mode ``cascade``; ``/v1/extract`` runs Track B; optional access code
 (SHA-256 in env), global rate limit, CORS allowlist and docs switch for the public demo. Codes
 are compared in constant time, never logged.
+ADR-P6-006: internal ``GET /metrics`` (Prometheus text) and one JSON log line per non-health
+request; neither carries request content.
 """
 
 import asyncio
@@ -23,13 +25,20 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from PIL import Image, UnidentifiedImageError
 
 from vidoclens import __version__
+from vidoclens.serving.metrics import (
+    CONTENT_TYPE,
+    Metrics,
+    log_request,
+    request_logger,
+    route_label,
+)
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_IMAGE_PIXELS = 20_000_000
@@ -169,6 +178,8 @@ def create_app(loader=None, policy=None, clock=time.monotonic) -> FastAPI:
     loader = loader if loader is not None else env_loader()
     policy = policy if policy is not None else Policy.from_env()
     limiter = RateLimiter(policy.rate_per_minute, clock)
+    metrics = Metrics()
+    logger = request_logger()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -199,6 +210,23 @@ def create_app(loader=None, policy=None, clock=time.monotonic) -> FastAPI:
         )
     app.state.serving = state
     app.state.policy = policy
+    app.state.metrics = metrics
+
+    @app.middleware("http")
+    async def observe(request: Request, call_next):
+        route = route_label(request.url.path)
+        start = time.perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            seconds = time.perf_counter() - start
+            metrics.observe_request(route, status, seconds)
+            if not route.startswith("/health/") and route != "/metrics":
+                outcome = request.scope.get("vidoclens_outcome")
+                log_request(logger, route, status, seconds, outcome)
 
     def gate(code):
         if not policy.allowed(code):
@@ -238,8 +266,39 @@ def create_app(loader=None, policy=None, clock=time.monotonic) -> FastAPI:
         identity = state.pipeline.identity.model_dump(mode="json")
         return JSONResponse(status_code=200, content={"status": "ready", "identity": identity})
 
+    @app.get("/metrics", include_in_schema=False)
+    def metrics_text(x_access_code: Annotated[str | None, Header(max_length=256)] = None):
+        """Internal only: the proxy does not forward it; still gated by the access code."""
+        if not policy.allowed(x_access_code):
+            fail(401, "access_denied", "A valid access code is required.")
+        body = metrics.render(
+            ready=state.pipeline is not None,
+            queue_active=state.active,
+            queue_capacity=1 + QUEUE_CAPACITY,
+        )
+        return Response(content=body, media_type=CONTENT_TYPE)
+
+    def record(request, route, result, **extra):
+        """Codes and timings only; the answer, question and evidence text never leave here."""
+        metrics.observe_outcome(
+            route,
+            result.mode,
+            result.status,
+            extra.get("source"),
+            extra.get("fallback_attempted", False),
+            result.timings_ms,
+        )
+        request.scope["vidoclens_outcome"] = {
+            "request_id": result.request_id,
+            "mode": result.mode,
+            "result": result.status,
+            **extra,
+            "timings_ms": result.timings_ms,
+        }
+
     @app.post("/v1/vqa")
     async def vqa(
+        request: Request,
         image: Annotated[UploadFile, File()],
         question: Annotated[str, Form(min_length=1, max_length=1000)],
         mode: Annotated[Mode, Form()] = "cascade",
@@ -258,10 +317,19 @@ def create_app(loader=None, policy=None, clock=time.monotonic) -> FastAPI:
         result = await run_on_gpu(
             lambda: state.pipeline.vqa(payload, question, mode, uuid.uuid4().hex)
         )
+        record(
+            request,
+            "/v1/vqa",
+            result,
+            source=result.source,
+            reason=result.reason,
+            fallback_attempted=result.fallback_attempted,
+        )
         return JSONResponse(content=result.model_dump(mode="json"))
 
     @app.post("/v1/extract")
     async def extract(
+        request: Request,
         image: Annotated[UploadFile, File()],
         mode: Annotated[Mode, Form()] = "cascade",
         allow_external: Annotated[bool, Form()] = False,
@@ -279,6 +347,12 @@ def create_app(loader=None, policy=None, clock=time.monotonic) -> FastAPI:
         payload = await validate_image(image)
         result = await run_on_gpu(
             lambda: state.pipeline.extract(payload, mode, uuid.uuid4().hex, QUESTIONS)
+        )
+        record(
+            request,
+            "/v1/extract",
+            result,
+            fields={name: [f.status, f.source] for name, f in result.fields.items()},
         )
         return JSONResponse(content=result.model_dump(mode="json"))
 

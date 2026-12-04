@@ -152,6 +152,10 @@ def test_extract_endpoint_returns_json_fields():
         body = response.json()
         assert set(body["fields"]) == set(QUESTIONS) and body["mode"] == "cascade"
         assert body["fields"]["total_amount"]["normalized"] == "125000"
+        metrics = client.get("/metrics").text
+    assert 'vidoclens_requests_total{route="/v1/extract",status="200"} 1' in metrics
+    assert 'vidoclens_stage_seconds_count{route="/v1/extract",stage="student"} 4' in metrics
+    assert "đ" not in metrics and "normalized" not in metrics
 
 
 def test_synthetic_render_is_deterministic_when_fonts_exist(tmp_path):

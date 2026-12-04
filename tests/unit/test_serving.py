@@ -440,3 +440,85 @@ def test_cors_allowlist_and_docs_switch():
         assert "access-control-allow-origin" not in other.headers
         assert client.get("/docs").status_code == 404
         assert client.get("/openapi.json").status_code == 404
+
+
+def test_metrics_count_routes_and_outcomes_without_request_content():
+    app = create_app(loader=pipeline, policy=Policy(rate_per_minute=100))
+    with TestClient(app) as client:
+        wait_ready(client)
+        assert post(client, mode="local").status_code == 200
+        assert client.get("/admin-scan-xyz").status_code == 404
+        response = client.get("/metrics")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/plain; version=0.0.4")
+    body = response.text
+    assert "vidoclens_ready 1" in body
+    assert 'vidoclens_requests_total{route="/v1/vqa",status="200"} 1' in body
+    assert 'vidoclens_requests_total{route="other",status="404"} 1' in body
+    assert (
+        'vidoclens_outcomes_total{route="/v1/vqa",mode="local",status="answered",'
+        'source="student"} 1' in body
+    )
+    assert 'vidoclens_request_seconds_bucket{route="/v1/vqa",le="+Inf"} 1' in body
+    assert 'vidoclens_request_seconds_count{route="/v1/extract"} 0' in body
+    assert "Tổng" not in body and "admin-scan" not in body
+
+
+def test_metrics_histogram_is_cumulative_and_gated_by_access_code():
+    from vidoclens.serving.metrics import Metrics
+
+    metrics = Metrics()
+    metrics.observe_request("/v1/vqa", 200, 3.0)
+    metrics.observe_request("/v1/vqa", 200, 400.0)
+    text = metrics.render(ready=False, queue_active=0, queue_capacity=5)
+    assert 'le="2.5"} 0' in text and 'le="5"} 1' in text and 'le="180"} 1' in text
+    assert 'vidoclens_request_seconds_bucket{route="/v1/vqa",le="+Inf"} 2' in text
+    assert "vidoclens_ready 0" in text
+    code = "metrics-code-1"
+    policy = Policy(access_sha256=hashlib.sha256(code.encode()).hexdigest())
+    with TestClient(create_app(loader=None, policy=policy)) as client:
+        assert client.get("/metrics").status_code == 401
+        assert client.get("/metrics", headers={"X-Access-Code": code}).status_code == 200
+
+
+def test_request_log_is_one_json_line_without_content():
+    import logging
+
+    from vidoclens.serving.metrics import LOGGER
+
+    records = []
+
+    class Collect(logging.Handler):
+        def emit(self, record):
+            records.append(record.msg)
+
+    handler = Collect()
+    logging.getLogger(LOGGER).addHandler(handler)
+    try:
+        app = create_app(loader=pipeline, policy=Policy(rate_per_minute=100))
+        with TestClient(app) as client:
+            wait_ready(client)
+            assert post(client, mode="local").status_code == 200
+            client.get("/metrics")
+    finally:
+        logging.getLogger(LOGGER).removeHandler(handler)
+    assert [r["route"] for r in records] == ["/v1/vqa"]
+    record = records[0]
+    assert set(record) == {
+        "event",
+        "ts",
+        "route",
+        "status",
+        "duration_ms",
+        "request_id",
+        "mode",
+        "result",
+        "source",
+        "reason",
+        "fallback_attempted",
+        "timings_ms",
+    }
+    assert record["status"] == 200 and record["result"] == "answered"
+    assert {"ocr", "student", "total"} <= set(record["timings_ms"])
+    text = json.dumps(record, ensure_ascii=False)
+    assert "Tổng" not in text and "answer" not in record and "evidence" not in record
