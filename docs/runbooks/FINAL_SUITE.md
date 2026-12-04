@@ -53,9 +53,10 @@ lại, tính từ thời gian đo thật. Lệnh này đọc được bất cứ
 
 Lưu ý đồng hồ (đo 02/12/2026): `--hours` và thời gian mỗi câu dùng đồng hồ monotonic trong WSL, chạy chậm khoảng
 2,1% so với đồng hồ thực. Vì vậy một phiên `--hours 3.5` thường kết thúc sau khoảng 3,6 giờ thực, và thời gian/câu
-trong `progress` thấp hơn thực khoảng 2%. Phiên 8 (03/12, `--hours 4`) chênh khoảng 8% (4,34 giờ thực), nên độ lệch
-không cố định; khi lên lịch nên dự phòng thêm khoảng 10% thời gian thực. Run `final_suite_v1` thực tế đạt khoảng 2.600–3.000 câu student mỗi giờ thực
-(khoảng 10.000 câu mỗi phiên), nên 12 hệ thống student cần khoảng 37–40 giờ thực, tức khoảng 10–11 phiên thay vì 7–9
+trong `progress` thấp hơn thực khoảng 2%. Phiên 8 (03/12, `--hours 4`) chênh khoảng 8% (4,34 giờ thực) và phiên 10
+(04/12, `--hours 4.25`) khoảng 7% (4,55 giờ thực), nên độ lệch không cố định; khi lên lịch nên dự phòng thêm khoảng
+10% thời gian thực. Run `final_suite_v1` thực tế đạt khoảng 2.600–3.000 câu student mỗi giờ thực (khoảng 10.000 câu
+mỗi phiên 3,5 giờ), nên 12 hệ thống student cần khoảng 37–40 giờ thực, tức khoảng 10–11 phiên 3,5 giờ thay vì 7–9
 như bảng trên.
 
 ## Luật giữa các phiên

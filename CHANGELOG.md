@@ -60,6 +60,10 @@ Ghi thay đổi đáng chú ý; tiến độ và evidence ở [STATUS](docs/STAT
   lệch đồng hồ phiên 8 (~8%) và thông lượng 2.600–2.900 câu/giờ thực.
 - Phiên 9 (03/12, 15:35–16:15 UTC, `--hours 0.65` theo owner, sau commit `5303190`): 2.005 câu, P1-size/42
   6.788/8.514; dữ liệu nguyên vẹn, nguồn không đổi, chưa seal. Tổng student 66.386/102.168.
+- Phiên 10 (04/12, 01:10–05:43 UTC, `--hours 4.25` theo owner): 12.065 câu, P1-size/42 và P1-size/2026 xong, P2/17
+  1.825/8.514; dữ liệu nguyên vẹn, nguồn không đổi, chưa seal. Tổng student 78.451/102.168.
+- Rà soát sau phiên 10: sửa câu "phiên 3,5 giờ" cũ trong STATUS; runbook FINAL_SUITE ghi độ lệch đồng hồ phiên 10
+  (~7%).
 
 ### Phase 6 final-suite runner — local (01/12/2026)
 
