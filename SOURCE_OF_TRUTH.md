@@ -1254,7 +1254,8 @@ Phase 4–6 dùng module riêng: `python -m vidoclens.filtering`, `vidoclens.dis
 
 Các bước foundation → G5 đã hoàn tất. Thứ tự còn lại (chi tiết ở [STATUS](docs/STATUS.md)):
 
-1. Chạy hết final suite theo phiên (grant 01/12/2026, đang chạy) rồi `seal` và `score`.
+1. Chạy hết final suite theo phiên (grant 01/12/2026, đang chạy; OCR và 12 hệ thống student xong 04/12/2026, còn
+   teacher) rồi `seal` và `score`.
 2. Smoke GPU stack `infra/docker` (parity với `serving_smoke_v1`), rồi smoke qua URL Funnel thật.
 3. Chạy bộ kết quả lưu sẵn (ảnh đã render, ADR-P6-005); load 100 request; diễn tập backup/restore và rollback.
 4. Deploy web client lên Pages + mở Funnel theo khung giờ; audit G6.

@@ -64,6 +64,13 @@ Ghi thay đổi đáng chú ý; tiến độ và evidence ở [STATUS](docs/STAT
   1.825/8.514; dữ liệu nguyên vẹn, nguồn không đổi, chưa seal. Tổng student 78.451/102.168.
 - Rà soát sau phiên 10: sửa câu "phiên 3,5 giờ" cũ trong STATUS; runbook FINAL_SUITE ghi độ lệch đồng hồ phiên 10
   (~7%).
+- Phiên 11 (04/12, 06:07–10:46 UTC, `--hours 4.65` theo owner): 13.174 câu, P2/17 xong, P2/42 6.485/8.514; dữ liệu
+  nguyên vẹn, nguồn không đổi, chưa seal. Tổng student 91.625/102.168.
+- Rà soát sau phiên 11: runbook FINAL_SUITE ghi độ lệch đồng hồ phiên 11 (gần như không lệch).
+- Phiên 12 (04/12, 11:08–15:29 UTC, `--hours 4.5` làm mức trần): 10.543 câu, P2/42 và P2/2026 xong, `complete: true`.
+  **Student hoàn tất 102.168/102.168** (12 hệ thống × 8.514, thứ tự qid trùng `items.jsonl`, answered 100%); nguồn
+  không đổi, chưa teacher, chưa seal. SOT §26.1 và runbook FINAL_SUITE ghi student đã xong (thông lượng thực
+  2.400–3.000 câu/giờ).
 
 ### Phase 6 final-suite runner — local (01/12/2026)
 
