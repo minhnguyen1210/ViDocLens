@@ -59,7 +59,8 @@ thực), nên độ lệch không cố định; khi lên lịch nên dự phòng
 tế đạt khoảng 2.400–3.000 câu student mỗi giờ thực (khoảng 10.000 câu mỗi phiên 3,5 giờ), nên 12 hệ thống student cần
 khoảng 37–40 giờ thực, tức khoảng 10–11 phiên 3,5 giờ thay vì 7–9 như bảng trên. Thực tế phần student của
 `final_suite_v1` xong ở phiên 12 (04/12/2026, gồm các phiên ngắn theo owner), lệnh `students` tự thoát với
-`complete: true` trước mức `--hours`.
+`complete: true` trước mức `--hours`. Teacher (phiên 13, 06/12/2026) chạy một phiên `--hours 4`: 8.514 câu trong
+2,92 giờ thực (trung vị 1,00 s/câu), nạp model ~1,5 phút.
 
 ## Luật giữa các phiên
 

@@ -1,6 +1,6 @@
 # ViDocLens — Source of Truth
 
-> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.24**, ngày **04/12/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G5 đạt local** (G5 ngày 30/11/2026, ADR-P5-007: OOD spot-check do AI theo chỉ dẫn owner, không phải human review). Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4–5 hoàn tất local theo G4/G5; Phase 6 đang làm: serving thật local (ADR-P6-002), Track B và bảo vệ API (ADR-P6-003), runner final suite chạy theo phiên, đã cấp grant 01/12/2026 và đang chạy (ADR-P6-004); image serving GPU, proxy, công cụ release/backup/load và bộ kết quả lưu sẵn đã viết, chưa smoke GPU (ADR-P6-005); log JSON và `/metrics` nội bộ (ADR-P6-006). Phase 7 chưa làm. **Từ 30/11/2026 (ADR-P5-004) dự án không dùng API trả phí:** fallback/teacher-all là VLM open-weight local; API OpenAI chỉ còn là bằng chứng lịch sử Phase 2. **Từ 01/12/2026 (ADR-P6-001) demo công khai v1 là kế hoạch miễn phí, không thẻ:** web client tĩnh (Cloudflare Pages/GitHub Pages) gọi inference thật trên PC chủ dự án qua Tailscale Funnel, theo khung giờ, không cam kết 24/7; chưa triển khai. Kết quả mới nhất xem STATUS.
+> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.24**, ngày **04/12/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G5 đạt local** (G5 ngày 30/11/2026, ADR-P5-007: OOD spot-check do AI theo chỉ dẫn owner, không phải human review). Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4–5 hoàn tất local theo G4/G5; Phase 6 đang làm: serving thật local (ADR-P6-002), Track B và bảo vệ API (ADR-P6-003), runner final suite chạy theo phiên, đã cấp grant 01/12/2026, xong mọi stage GPU ngày 06/12/2026, chưa seal (ADR-P6-004); image serving GPU, proxy, công cụ release/backup/load và bộ kết quả lưu sẵn đã viết, chưa smoke GPU (ADR-P6-005); log JSON và `/metrics` nội bộ (ADR-P6-006). Phase 7 chưa làm. **Từ 30/11/2026 (ADR-P5-004) dự án không dùng API trả phí:** fallback/teacher-all là VLM open-weight local; API OpenAI chỉ còn là bằng chứng lịch sử Phase 2. **Từ 01/12/2026 (ADR-P6-001) demo công khai v1 là kế hoạch miễn phí, không thẻ:** web client tĩnh (Cloudflare Pages/GitHub Pages) gọi inference thật trên PC chủ dự án qua Tailscale Funnel, theo khung giờ, không cam kết 24/7; chưa triển khai. Kết quả mới nhất xem STATUS.
 >
 > Ý tưởng gốc được giữ nguyên trong [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md). Từ phiên bản này, mọi quyết định thực thi phải theo tài liệu này. Những câu tự nhận “source of truth” trong bản ý tưởng là bối cảnh lịch sử. Tiến độ thực tế ở [docs/STATUS.md](docs/STATUS.md); quyết định thay đổi ở [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -1254,8 +1254,8 @@ Phase 4–6 dùng module riêng: `python -m vidoclens.filtering`, `vidoclens.dis
 
 Các bước foundation → G5 đã hoàn tất. Thứ tự còn lại (chi tiết ở [STATUS](docs/STATUS.md)):
 
-1. Chạy hết final suite theo phiên (grant 01/12/2026, đang chạy; OCR và 12 hệ thống student xong 04/12/2026, còn
-   teacher) rồi `seal` và `score`.
+1. Final suite theo phiên (grant 01/12/2026): OCR, 12 hệ thống student (04/12/2026) và teacher (06/12/2026) đã
+   chạy xong; còn `seal` rồi `score`.
 2. Smoke GPU stack `infra/docker` (parity với `serving_smoke_v1`), rồi smoke qua URL Funnel thật.
 3. Chạy bộ kết quả lưu sẵn (ảnh đã render, ADR-P6-005); load 100 request; diễn tập backup/restore và rollback.
 4. Deploy web client lên Pages + mở Funnel theo khung giờ; audit G6.

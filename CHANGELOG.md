@@ -71,6 +71,10 @@ Ghi thay đổi đáng chú ý; tiến độ và evidence ở [STATUS](docs/STAT
   **Student hoàn tất 102.168/102.168** (12 hệ thống × 8.514, thứ tự qid trùng `items.jsonl`, answered 100%); nguồn
   không đổi, chưa teacher, chưa seal. SOT §26.1 và runbook FINAL_SUITE ghi student đã xong (thông lượng thực
   2.400–3.000 câu/giờ).
+- Phiên 13 (06/12, 07:44–10:39 UTC, `teacher --hours 4` theo owner): **teacher hoàn tất 8.514/8.514** (`complete:
+  true`, thứ tự qid trùng `items.jsonl`; outcome answered 8.414, unanswerable 99, cap 1), 2,92 giờ thực; nguồn không
+  đổi, chưa seal, chưa chấm. Mọi stage GPU của `final_suite_v1` đã xong; còn `seal`, `score`. README, SOT (đầu
+  văn bản, §26.1), MODEL_CARD và runbook FINAL_SUITE đồng bộ trạng thái này.
 
 ### Phase 6 final-suite runner — local (01/12/2026)
 
