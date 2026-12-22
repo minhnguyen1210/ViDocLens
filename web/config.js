@@ -1,8 +1,9 @@
 // Deployment setting (ADR-P6-001): the public HTTPS address of the PC API (Tailscale Funnel),
-// e.g. "https://<machine>.<tailnet>.ts.net". Empty means "same origin" for local testing.
-// `?api=` in the page URL overrides it only on localhost, for development.
+// without a trailing slash. It is not a secret; the API checks the access code itself.
+// For local testing open the page on localhost with `?api=http://127.0.0.1:8080`; the
+// override works only on localhost. An empty value means "same origin".
 window.VIDOCLENS_CONFIG = {
-  apiBase: "",
+  apiBase: "https://vidoclens.tailc14637.ts.net",
   readyPollSeconds: 30,
   galleryUrl: "gallery/gallery.json",
 };

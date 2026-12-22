@@ -55,8 +55,10 @@ Weights 8B có license Apache-2.0 theo model card; chưa kiểm tra quyền phá
 Phase 6 (ADR-P6-002) nạp đúng các freeze này vào API local trên PC/WSL: smoke 30 QA dev_calibrate khớp
 30/30 OCR/student/fallback/routing, VRAM 9,13 GiB khi nạp cả hai model, p50/p95 11,5/14,8 s. Track B
 trên 201 hóa đơn tổng hợp: exact ngày 90,0%, tổng tiền 53,7%, tên 28,9%, địa chỉ 0,5%
-([data card](data/KIE_SYNTHETIC_V1.md)). Final suite trên test/OOD chạy theo phiên từ 01/12/2026 (ADR-P6-004), xong mọi stage GPU ngày 06/12/2026;
-chưa seal, chưa có số test/OOD.
+([data card](data/KIE_SYNTHETIC_V1.md)). Final suite trên test/OOD (ADR-P6-004) seal và chấm một lần ngày 06/12/2026. Test 6.500 QA, strict EM trung bình
+ba seed: L2 46,89%, P2 44,27%, P1-size 42,81%, P1-full 41,78%; teacher-all (fallback 8B) 60,60%; cascade P4 32,92% ở
+coverage 50,83% (selective 64,77%). Primary P2−P1-size +1,46 pp [+0,90; +1,90]. Chi tiết, OOD và hạn chế ở
+[kết quả final suite](PHASE6_FINAL_SUITE_RESULTS.md).
 
 ## Intended use và giới hạn
 

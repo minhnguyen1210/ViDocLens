@@ -5,6 +5,48 @@ Ghi thay đổi đáng chú ý; tiến độ và evidence ở [STATUS](docs/STAT
 
 ## Unreleased
 
+### Phase 6 rà soát trước commit (06/12/2026)
+
+- Runbook mới `docs/runbooks/PHASE6_CLOSE.md`: các bước owner/assistant để mở demo qua Cloudflare Pages + Tailscale Funnel,
+  backup release mới, kiểm trên trình duyệt thật và audit G6; kèm lệnh mở/đóng demo theo khung giờ.
+
+- Đồng bộ trạng thái GPU 06/12 ở README, SOT, runbook DEPLOYMENT, `infra/README.md`, TEST_PLAN; DATA_ACCESS_REGISTER ghi
+  lần đọc gold test/reference OOD duy nhất sau `seal`. Phase 6 còn mở: Funnel + web client thật (cần owner), backup
+  release mới, audit G6.
+
+### Phase 6 diễn tập rollback GPU (06/12/2026)
+
+- Bản hiện tại → code commit `d994f7d` (export `git archive`, không checkout) → bản hiện tại trên stack container GPU: mỗi
+  bước VQA 200, identity serving không đổi, `/metrics` 404 ở bản cũ và 200 ở bản hiện tại, gián đoạn 305/314 s (nạp
+  model). Runbook DEPLOYMENT, SOT §21.3/§26.1, STATUS đồng bộ.
+
+### Phase 6 gallery lưu sẵn (06/12/2026)
+
+- `web/gallery/gallery.json` có 18 kết quả thật trên 6 hóa đơn tổng hợp (release `4f4709c5826eac42`, 13 answered, 5
+  abstained), chạy một lần theo đăng ký `configs/showcase/gallery_v1.json`. `web/app.js`: thẻ gallery hiện lý do tiếng Việt.
+- Sửa `serving/release.py`: `dirty_paths` không còn cắt ký tự đầu của file bẩn đầu tiên (thêm `dirty_paths()` và test).
+
+### Phase 6 load test GPU (06/12/2026)
+
+- `serving.loadtest` qua proxy local: 100 request (concurrency 2, 10 extract) đều HTTP 200, p50/p95 20,7/32,3 s, không
+  lỗi 5xx; lượt concurrency 8 trả 429 `overloaded`/`rate_limited` đúng thiết kế, server vẫn ready. Runbook DEPLOYMENT,
+  STATUS, README, SOT đồng bộ.
+
+### Phase 6 smoke stack container GPU (06/12/2026)
+
+- `infra/docker` chạy trên GPU lần đầu: parity 30 câu dev_calibrate trong container trùng venv WSL (OCR/student/fallback/
+  cascade 30/30, cùng identity, VRAM đỉnh 9,13 GiB); stack `api` + proxy Caddy qua `127.0.0.1:8080` đúng mã truy cập, CORS,
+  route ẩn, giới hạn body, external bị từ chối; `/metrics` và log JSON kiểm trên GPU. Runbook DEPLOYMENT ghi kết quả và
+  yêu cầu giữ một phiên WSL mở khi stack bật (distro tự tắt làm dừng container). README, SOT, STATUS đồng bộ.
+
+### Phase 6 final suite đã seal và chấm (06/12/2026)
+
+- `seal` (8.514 câu, 13 phiên, một cấu hình môi trường, `gold_read: false`) rồi `score` một lần trên
+  `final_suite_v1`. Test 6.500 QA: primary P2−P1-size **+1,46 pp [+0,90; +1,90]**, dương ở cả ba seed; EM trung bình
+  L2 46,89%, P2 44,27%, P1-size 42,81%, P1-full 41,78%; teacher-all 60,60%; P4 32,92% (coverage 50,83%, routing 1.0 đưa
+  mọi câu sang fallback). OOD: P2−P1-size CI chứa 0. Báo cáo mới `docs/PHASE6_FINAL_SUITE_RESULTS.md`; STATUS, SOT,
+  README, MODEL_CARD, PHASE5_RESULTS, runbook FINAL_SUITE và DEPLOYMENT đồng bộ. Sửa lỗi lặp chữ ở dòng P6-007 của STATUS.
+
 ### Phase 6 log JSON và `/metrics` — local (04/12/2026)
 
 - ADR-P6-006, SOT v1.24: `vidoclens.serving.metrics`; API có `GET /metrics` (text Prometheus, ngoài OpenAPI, cần mã

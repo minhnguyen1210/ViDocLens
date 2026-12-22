@@ -27,8 +27,11 @@ points) and always mounts `artifacts/` and `data/` read-only from the main check
 
 Status 02/12/2026: image built and checked on CPU (package parity with the locks, OCR parity
 with the WSL venv, proxy/auth/CORS behaviour without a model, serving identity identical for
-this checkout and an exported `1e39233` in the rollback layout). **Not yet run on the GPU**:
-the GPU smoke waits until the final suite releases the GPU. Commands are in
+this checkout and an exported `1e39233` in the rollback layout). Status 06/12/2026: **run on the
+GPU** after the final suite was sealed: in-container parity smoke (30/30 with the WSL venv), proxy
+route checks, 100-request load, the precomputed gallery and a rollback drill to `d994f7d` and
+back all passed. Keep a WSL session open while the stack runs: WSL stops the distro, and Docker
+with it, when no session is left. Funnel is not enabled yet. Commands and results are in
 `docs/runbooks/DEPLOYMENT.md`.
 
 `scripts/install_wsl_runtime.sh` installed Docker Engine, the NVIDIA Container Toolkit and

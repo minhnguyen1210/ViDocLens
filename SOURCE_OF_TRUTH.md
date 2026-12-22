@@ -1,6 +1,6 @@
 # ViDocLens — Source of Truth
 
-> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.24**, ngày **04/12/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G5 đạt local** (G5 ngày 30/11/2026, ADR-P5-007: OOD spot-check do AI theo chỉ dẫn owner, không phải human review). Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4–5 hoàn tất local theo G4/G5; Phase 6 đang làm: serving thật local (ADR-P6-002), Track B và bảo vệ API (ADR-P6-003), runner final suite chạy theo phiên, đã cấp grant 01/12/2026, xong mọi stage GPU ngày 06/12/2026, chưa seal (ADR-P6-004); image serving GPU, proxy, công cụ release/backup/load và bộ kết quả lưu sẵn đã viết, chưa smoke GPU (ADR-P6-005); log JSON và `/metrics` nội bộ (ADR-P6-006). Phase 7 chưa làm. **Từ 30/11/2026 (ADR-P5-004) dự án không dùng API trả phí:** fallback/teacher-all là VLM open-weight local; API OpenAI chỉ còn là bằng chứng lịch sử Phase 2. **Từ 01/12/2026 (ADR-P6-001) demo công khai v1 là kế hoạch miễn phí, không thẻ:** web client tĩnh (Cloudflare Pages/GitHub Pages) gọi inference thật trên PC chủ dự án qua Tailscale Funnel, theo khung giờ, không cam kết 24/7; chưa triển khai. Kết quả mới nhất xem STATUS.
+> **Tài liệu điều hành kỹ thuật và nghiên cứu của dự án.** Phiên bản **1.24**, ngày **04/12/2026**, chủ dự án **Nguyễn Hữu Gia Minh**. Trạng thái: **G0–G5 đạt local** (G5 ngày 30/11/2026, ADR-P5-007: OOD spot-check do AI theo chỉ dẫn owner, không phải human review). Phase 1 theo phương án AI (ADR-021); Phase 2 có live evidence (ADR-023–025). Phase 4–5 hoàn tất local theo G4/G5; Phase 6 đang làm: serving thật local (ADR-P6-002), Track B và bảo vệ API (ADR-P6-003), runner final suite chạy theo phiên, đã seal và chấm ngày 06/12/2026 (ADR-P6-004; test primary P2−P1-size +1,46 pp, xem docs/PHASE6_FINAL_SUITE_RESULTS.md); image serving GPU, proxy, công cụ release/backup/load và bộ kết quả lưu sẵn; stack container đã smoke GPU, load 100 request, chạy bộ kết quả lưu sẵn và diễn tập rollback ngày 06/12/2026 (ADR-P6-005), chưa bật Funnel; log JSON và `/metrics` nội bộ (ADR-P6-006). Phase 7 chưa làm. **Từ 30/11/2026 (ADR-P5-004) dự án không dùng API trả phí:** fallback/teacher-all là VLM open-weight local; API OpenAI chỉ còn là bằng chứng lịch sử Phase 2. **Từ 01/12/2026 (ADR-P6-001) demo công khai v1 là kế hoạch miễn phí, không thẻ:** web client tĩnh (Cloudflare Pages/GitHub Pages) gọi inference thật trên PC chủ dự án qua Tailscale Funnel, theo khung giờ, không cam kết 24/7; chưa triển khai. Kết quả mới nhất xem STATUS.
 >
 > Ý tưởng gốc được giữ nguyên trong [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md). Từ phiên bản này, mọi quyết định thực thi phải theo tài liệu này. Những câu tự nhận “source of truth” trong bản ý tưởng là bối cảnh lịch sử. Tiến độ thực tế ở [docs/STATUS.md](docs/STATUS.md); quyết định thay đổi ở [docs/DECISIONS.md](docs/DECISIONS.md).
 
@@ -994,7 +994,7 @@ Cảnh báo ban đầu: OOM bất kỳ; readiness fail liên tục >60s; provide
 
 Backup tối thiểu: SOT/ADR/config, split/dedup manifests, label provenance, ledger, experiment manifests và release bundles. Raw dataset có thể lưu bản riêng hoặc tái tải nếu quyền/khả dụng cho phép; manifest phải phân biệt hai trường hợp. Backup SQLite bằng cơ chế consistent snapshot, không copy tùy tiện file đang ghi.
 
-Target nội bộ: RPO 24 giờ cho metadata thí nghiệm và RTO 4 giờ cho demo, cần đo qua restore drill trước khi công bố. Chưa diễn tập thì là target. Công cụ v1 (ADR-P6-005): `python -m vidoclens.serving.release backup|restore-check` đóng gói metadata trên (ledger qua SQLite online backup, không `.env`, không dữ liệu thô/weights) kèm checksum; diễn tập backup/restore metadata đạt ngày 02/12/2026, RPO/RTO và rollback GPU chưa đo. Kiểm tra checksum backup; giữ ít nhất một bản tách khỏi ổ dữ liệu chính.
+Target nội bộ: RPO 24 giờ cho metadata thí nghiệm và RTO 4 giờ cho demo, cần đo qua restore drill trước khi công bố. Chưa diễn tập thì là target. Công cụ v1 (ADR-P6-005): `python -m vidoclens.serving.release backup|restore-check` đóng gói metadata trên (ledger qua SQLite online backup, không `.env`, không dữ liệu thô/weights) kèm checksum; diễn tập backup/restore metadata đạt ngày 02/12/2026; diễn tập rollback GPU đạt ngày 06/12/2026 với gián đoạn khoảng 5 phút mỗi lần chuyển bản (đo RTO phần serving); RPO chưa đo. Kiểm tra checksum backup; giữ ít nhất một bản tách khỏi ổ dữ liệu chính.
 
 Runbook phải có: GPU OOM, model/adapter mismatch, OCR unavailable, provider 429/outage, budget exhausted, disk full/cache corruption, mất điện và lộ secret. Response mặc định giảm phục vụ/abstain rõ ràng, không bỏ verifier hoặc tự bật cloud để che sự cố. Chi tiết ở [DEPLOYMENT](docs/runbooks/DEPLOYMENT.md) và [INCIDENTS](docs/runbooks/INCIDENTS.md).
 
@@ -1086,7 +1086,7 @@ Theo chỉ dẫn mới của chủ dự án, phần OCR reference/OOD khởi đ�
 
 **G5:** không sửa digit bằng fuzzy; external gates được kiểm thử; teacher cũng được verify; cùng operating point dùng cho test; chưa tune trên OOD/test.
 
-**Đạt local ngày 30/11/2026:** audit `phase5_g5_audit_v1` 5/5: 0 digit edit (17+22 snap), JUnit 53/53, teacher-all được verify (683/1.299 answered), một operating point (ngưỡng 1.0) preregister cho 950 ảnh test với `execution_enabled=false`, OOD reference v2 2.014 QA/446 tài liệu đăng ký trước, spot-check AI 404 mẫu (lát A 0,85%, lát B 1,18% ≤ 3%). Hạn chế: routing không đạt target (ADR-P5-005); OOD spot-check do AI, không phải human review (ADR-P5-007); final suite chưa chạy. [Kết quả Phase 5](docs/PHASE5_RESULTS.md) · [STATUS](docs/STATUS.md).
+**Đạt local ngày 30/11/2026:** audit `phase5_g5_audit_v1` 5/5: 0 digit edit (17+22 snap), JUnit 53/53, teacher-all được verify (683/1.299 answered), một operating point (ngưỡng 1.0) preregister cho 950 ảnh test với `execution_enabled=false`, OOD reference v2 2.014 QA/446 tài liệu đăng ký trước, spot-check AI 404 mẫu (lát A 0,85%, lát B 1,18% ≤ 3%). Hạn chế: routing không đạt target (ADR-P5-005); OOD spot-check do AI, không phải human review (ADR-P5-007); final suite chạy ở Phase 6, seal và chấm 06/12/2026 ([kết quả](docs/PHASE6_FINAL_SUITE_RESULTS.md)). [Kết quả Phase 5](docs/PHASE5_RESULTS.md) · [STATUS](docs/STATUS.md).
 
 ### Phase 6 — Sản phẩm, đánh giá cuối và deployment
 
@@ -1254,10 +1254,10 @@ Phase 4–6 dùng module riêng: `python -m vidoclens.filtering`, `vidoclens.dis
 
 Các bước foundation → G5 đã hoàn tất. Thứ tự còn lại (chi tiết ở [STATUS](docs/STATUS.md)):
 
-1. Final suite theo phiên (grant 01/12/2026): OCR, 12 hệ thống student (04/12/2026) và teacher (06/12/2026) đã
-   chạy xong; còn `seal` rồi `score`.
-2. Smoke GPU stack `infra/docker` (parity với `serving_smoke_v1`), rồi smoke qua URL Funnel thật.
-3. Chạy bộ kết quả lưu sẵn (ảnh đã render, ADR-P6-005); load 100 request; diễn tập backup/restore và rollback.
+1. ~~Final suite~~ — đã seal và chấm ngày 06/12/2026 ([kết quả](docs/PHASE6_FINAL_SUITE_RESULTS.md)); không chạy lại.
+2. ~~Smoke GPU stack `infra/docker`~~ — đạt 06/12/2026 (parity 30/30 với `serving_smoke_v1`, route qua proxy); còn smoke qua URL Funnel thật.
+3. ~~Chạy bộ kết quả lưu sẵn~~, ~~load 100 request~~ và ~~diễn tập rollback GPU~~ (đạt 06/12/2026); còn backup/restore
+   cho release mới ra nơi lưu tách riêng.
 4. Deploy web client lên Pages + mở Funnel theo khung giờ; audit G6.
 5. Phase 7: báo cáo, data/model card hoàn chỉnh, gói tái lập.
 

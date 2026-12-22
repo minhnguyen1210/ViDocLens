@@ -1,8 +1,8 @@
 # Runbook triển khai
 
-**Hiện trạng (02/12/2026, ADR-P6-002/005):** API đã nạp pipeline thật trên PC/WSL khi đặt `VIDOCLENS_SERVING_ROOT` và `VIDOCLENS_OCR_PYTHON` (lệnh chạy ở [STATUS](../STATUS.md)); smoke GPU/API đã đạt; web client `web/` đã kiểm local; Docker/toolkit/Tailscale đã cài trong WSL; image serving GPU và compose ở `infra/docker` (ADR-P6-005) đã build và kiểm trên CPU ngày 02/12/2026, chưa chạy GPU; chưa bật Funnel. Phase 5 đã khóa verifier/fallback/routing (G5, [kết quả](../PHASE5_RESULTS.md)) và Phase 6 nạp chúng mà không sửa các file thuộc implementation hash. Docker CPU scaffold chỉ chứng minh có thể khởi động web/API; `/health/live` thành công không chứng minh OCR/student hoạt động. `/health/ready` phải trả `503` khi chưa cấu hình và load model. Chưa có triển khai GPU production được xác nhận.
+**Hiện trạng (06/12/2026, ADR-P6-002/005):** API đã nạp pipeline thật trên PC/WSL khi đặt `VIDOCLENS_SERVING_ROOT` và `VIDOCLENS_OCR_PYTHON` (lệnh chạy ở [STATUS](../STATUS.md)); smoke GPU/API đã đạt; web client `web/` đã kiểm local; Docker/toolkit/Tailscale đã cài trong WSL; image serving GPU và compose ở `infra/docker` (ADR-P6-005) đã build, kiểm trên CPU ngày 02/12/2026; smoke GPU, load 100 request, bộ kết quả lưu sẵn và diễn tập rollback đạt ngày 06/12/2026; chưa bật Funnel. Phase 5 đã khóa verifier/fallback/routing (G5, [kết quả](../PHASE5_RESULTS.md)) và Phase 6 nạp chúng mà không sửa các file thuộc implementation hash. Docker CPU scaffold chỉ chứng minh có thể khởi động web/API; `/health/live` thành công không chứng minh OCR/student hoạt động. `/health/ready` phải trả `503` khi chưa cấu hình và load model. Chưa có triển khai GPU production được xác nhận.
 
-Đích Phase 6 (ADR-P6-001, SOT §20.5): PC chủ dự án (Windows 11 + WSL2 Ubuntu, RTX 3060 12GB) chạy Docker Compose GPU gồm `api` (một worker giữ student + fallback local; OCR CPU là worker con trong venv OCR riêng của cùng image, ADR-P6-005) và reverse proxy Caddy local; đưa ra ngoài bằng Tailscale Funnel (HTTPS `*.ts.net`) theo khung giờ owner chọn, không 24/7. Link cố định là web client tĩnh trên Cloudflare Pages hoặc GitHub Pages; Gradio chỉ là client local tùy chọn. Cấu hình và tiêu chí cuối theo [SOURCE_OF_TRUTH.md](../../SOURCE_OF_TRUTH.md). Lệnh ở mục "Stack GPU" dưới đây đã kiểm trên CPU; các bước cần GPU chỉ thành lệnh triển khai chính thức sau khi smoke GPU trên PC đạt.
+Đích Phase 6 (ADR-P6-001, SOT §20.5): PC chủ dự án (Windows 11 + WSL2 Ubuntu, RTX 3060 12GB) chạy Docker Compose GPU gồm `api` (một worker giữ student + fallback local; OCR CPU là worker con trong venv OCR riêng của cùng image, ADR-P6-005) và reverse proxy Caddy local; đưa ra ngoài bằng Tailscale Funnel (HTTPS `*.ts.net`) theo khung giờ owner chọn, không 24/7. Link cố định là web client tĩnh trên Cloudflare Pages hoặc GitHub Pages; Gradio chỉ là client local tùy chọn. Cấu hình và tiêu chí cuối theo [SOURCE_OF_TRUTH.md](../../SOURCE_OF_TRUTH.md). Lệnh ở mục "Stack GPU" dưới đây đã kiểm trên CPU (02/12) và trên GPU của PC (06/12, bước 3–6 và rollback); phần mở Funnel chưa chạy.
 
 ## Chuẩn bị release
 
@@ -32,8 +32,15 @@ Mã truy cập: owner tự chọn chuỗi, chỉ đặt SHA-256 của nó vào `
 
 ## Stack GPU `infra/docker` (ADR-P6-005)
 
-Trạng thái 02/12/2026: image đã build và kiểm trên CPU; **chưa chạy GPU** (chờ final suite trả GPU). Mọi lệnh
-chạy trong WSL tại repo root, user `vidoclens` (Docker không cần sudo).
+Trạng thái 06/12/2026: image đã build, kiểm trên CPU (02/12) và **smoke GPU đạt** (06/12, bước 3–4 dưới đây; bằng chứng ở
+`artifacts/phase6/container_smoke/`): parity 30 câu dev_calibrate trong container trùng venv WSL (OCR 6/6, student 30/30,
+fallback 30/30, kết quả cascade 30/30, cùng identity, nạp 278 s, VRAM đỉnh 9,13 GiB, p50/p95 11,6/16,1 s); stack
+`api` + proxy ready sau ~300 s. Bước 5 (load) và 6 (gallery) đạt 06/12; bước 7 (backup release mới ra nơi lưu tách
+riêng) chưa chạy. Mọi lệnh chạy trong WSL tại repo root, user `vidoclens` (Docker không cần sudo).
+
+**Giữ WSL chạy suốt thời gian stack bật.** Khi không còn phiên WSL nào mở, distro tự tắt sau vài giây và Docker dừng
+cả `api` lẫn `proxy` (đã gặp ngày 06/12: container thoát mã 0 khoảng 17 giây sau khi lệnh `wsl` cuối kết thúc). Trong
+khung giờ demo, giữ một cửa sổ terminal WSL mở, hoặc chạy nền một lệnh như `wsl -d Ubuntu-24.04 -- sleep infinity`.
 
 1. Build image (không dùng GPU): `docker build -f infra/docker/gpu.Dockerfile -t vidoclens-serving:local .`
 2. Release manifest trên cây đã commit:
@@ -46,13 +53,22 @@ chạy trong WSL tại repo root, user `vidoclens` (Docker không cần sudo).
    truy cập, CORS origin và rate limit (SOT §21.2), không chứa bí mật.
 4. Smoke qua proxy `http://127.0.0.1:8080`: `/health/ready` 200 kèm identity; `/v1/vqa` đúng mã → 200;
    sai mã → 401; `/docs` → 404; `/metrics` → 404 (chỉ nội bộ, ADR-P6-006); body > 11 MB → 413.
+   Kết quả 06/12/2026: đều đạt; thêm `allow_external=true` → 403, ảnh 10,2 MiB → 413 `image_too_large` từ API, CORS
+   origin lạ → 400. Giới hạn `11MB` của Caddy tính theo hệ thập phân (11.000.000 byte); body bị proxy chặn vẫn hiện
+   trong log JSON của API với mã 400 vì upstream nhận body bị cắt.
 5. Tải 100 request (ảnh tổng hợp mới, không dùng ảnh dataset):
    `VIDOCLENS_ACCESS_CODE=… $PY -m vidoclens.serving.loadtest --base-url http://127.0.0.1:8080
    --images web/gallery/images --extract-every 10 --sample-gpu --output artifacts/phase6/load_v1/report.json`
    (chỉ 6 ảnh đã qua dedup; không dùng ảnh bị loại trong `artifacts/phase6/gallery_v1/images`).
    Thêm một lượt `--concurrency 8` để thấy 429 khi quá hàng chờ.
+   Kết quả 06/12/2026 (`artifacts/phase6/load_v1`, `load_overload_v1`): 100/100 HTTP 200, 0 lỗi 5xx, ~5,2 request/phút,
+   p50/p95 20,7/32,3 s ở concurrency 2 (gồm chờ hàng đợi; GPU xử lý từng job một), đỉnh bộ nhớ GPU cả máy 11.529 MiB;
+   lượt 16 request concurrency 8 cho 5 HTTP 200 và 11 HTTP 429 (`overloaded` 5, `rate_limited` 6), server vẫn ready.
+   Rate limit 12/phút là **toàn cục** (mọi người dùng chung), hàng đợi nhận tối đa 1 job chạy + 4 job chờ.
 6. Bộ kết quả lưu sẵn: `VIDOCLENS_ACCESS_CODE=… $PY -m vidoclens.serving.gallery run --render artifacts/phase6/gallery_v1 --base-url
    http://127.0.0.1:8080 --release <release.json>`; ghi `web/gallery/gallery.json` và bản bằng chứng trong thư mục render.
+   Kết quả 06/12/2026: release `4f4709c5826eac42`, 18/18 HTTP 200 (13 answered, 5 abstained), 3,2 phút. Release tạo
+   trên cây có file chưa commit thì cần `--allow-dirty`; danh sách file bẩn được ghi trong `release.json`.
 7. Backup và diễn tập khôi phục: `... release backup --release <release.json> --output <thư mục ngoài ổ dữ liệu
    chính>`, rồi `... release restore-check --archive <file .tar.gz> --compare`.
 8. Dừng: tắt Funnel trước, rồi `docker compose -f infra/docker/compose.gpu.yml down`.
@@ -62,10 +78,14 @@ Rollback: mỗi release gắn tag image `vidoclens-serving:<release_id>`. Code c
 và `data/` trong đó làm điểm mount; artifacts/data luôn mount chỉ đọc từ checkout chính (không nằm trong git, chỉ
 ghi thêm). Trình tự: tắt Funnel → `down` → `VIDOCLENS_CODE_DIR=<thư mục> VIDOCLENS_IMAGE_TAG=<release_id cũ>
 docker compose ... up -d` → readiness/smoke → `release verify` → mở lại Funnel. Bố cục mount này đã kiểm trên CPU
-ngày 02/12/2026: identity serving từ bản export `1e39233` trùng cây hiện tại và venv WSL; diễn tập trọn với GPU
-chưa làm.
+ngày 02/12/2026: identity serving từ bản export `1e39233` trùng cây hiện tại và venv WSL. Diễn tập trọn với GPU đạt
+ngày 06/12/2026 (`artifacts/phase6/rollback_v1`): bản hiện tại → `d994f7d` → bản hiện tại, mỗi lần chuyển gián đoạn khoảng
+5 phút (nạp model), VQA 200, identity không đổi, `/metrics` 404 ở bản cũ, `release verify` ok. Cả hai bản dùng chung
+một image vì code được mount từ ngoài; chưa thử rollback sang một image khác.
 
 ## Mở và đóng demo công khai (ADR-P6-001)
+
+Các bước cụ thể để mở demo lần đầu, kiểm và audit G6 nằm ở [PHASE6_CLOSE](PHASE6_CLOSE.md).
 
 Trước khi mở Funnel: không có job train/eval GPU đang chạy; compose đã lên, `/health/ready` trả 200 sau warmup; mã truy cập (chỉ hash trong `.env` local) và CORS origin của web client đã cấu hình; `/docs` không đi qua Funnel. Smoke qua đúng URL `*.ts.net` và web client tĩnh thật: request hợp lệ, sai mã truy cập, origin lạ, ảnh quá lớn, quá tải (429). Đóng demo: tắt Funnel trước, drain request, rồi dừng compose; kiểm tra web client chuyển sang trạng thái offline. Ghi khung giờ mở, release ID và kết quả smoke. Tài khoản Tailscale/Pages do owner tạo; owner tự push mã nguồn web client.
 
@@ -78,7 +98,7 @@ Trước khi mở Funnel: không có job train/eval GPU đang chạy; compose đ
 5. Chạy tải giới hạn và kiểm tra 429/503 khi bận, timeout có hủy/giải phóng tài nguyên, và OOM không làm hệ thống lặp retry vô hạn.
 6. Chuyển traffic bằng reverse proxy sau gate; quan sát error rate, queue, VRAM, latency và chi phí. Giữ release cũ đủ lâu theo rollback policy.
 
-Lệnh chạy nền móng hiện có nằm trong README. Image/config GPU thực đã có ở `infra/docker` (ADR-P6-005) nhưng mới kiểm trên CPU; chỉ coi là lệnh triển khai GPU chính thức sau khi smoke trên host đích đạt; không thay Docker CPU bằng một nhãn “GPU” mà chưa kiểm chứng.
+Lệnh chạy nền móng hiện có nằm trong README. Image/config GPU thực ở `infra/docker` (ADR-P6-005) đã smoke trên GPU của PC ngày 06/12/2026; Docker CPU ở thư mục gốc vẫn chỉ là foundation, không gắn nhãn “GPU”.
 
 ## Quan sát và lưu trữ
 

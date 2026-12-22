@@ -2,7 +2,8 @@
 
 Đóng ngày 30/11/2026. **G5: pass local 5/5** (`artifacts/phase5/g5_v1/g5_audit.json`,
 protocol `phase5_g5_audit_v1`). SOT v1.20 §15.4–§15.9, ADR-P5-002…007. Đây là kết quả trên dev
-và bộ OOD đã đăng ký; **chưa chạy final suite trên test/OOD** (preregister, `execution_enabled=false`).
+và bộ OOD đã đăng ký; **chưa chạy final suite trên test/OOD** (preregister, `execution_enabled=false`); final suite đã chạy ở Phase 6
+và được chấm ngày 06/12/2026 ([kết quả](PHASE6_FINAL_SUITE_RESULTS.md)).
 Số liệu chi tiết từng bước ở [STATUS](STATUS.md); lệnh tái lập ở [workflow PC](PHASE5_PC_WORKFLOW.md).
 
 ## Hệ thống đã khóa

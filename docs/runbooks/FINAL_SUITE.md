@@ -60,7 +60,8 @@ tế đạt khoảng 2.400–3.000 câu student mỗi giờ thực (khoảng 10.
 khoảng 37–40 giờ thực, tức khoảng 10–11 phiên 3,5 giờ thay vì 7–9 như bảng trên. Thực tế phần student của
 `final_suite_v1` xong ở phiên 12 (04/12/2026, gồm các phiên ngắn theo owner), lệnh `students` tự thoát với
 `complete: true` trước mức `--hours`. Teacher (phiên 13, 06/12/2026) chạy một phiên `--hours 4`: 8.514 câu trong
-2,92 giờ thực (trung vị 1,00 s/câu), nạp model ~1,5 phút.
+2,92 giờ thực (trung vị 1,00 s/câu), nạp model ~1,5 phút. `seal` mất ~14 phút (dựng `derived.jsonl` 8.514 dòng trên
+CPU), `score` 17 giây; kết quả ở [PHASE6_FINAL_SUITE_RESULTS](../PHASE6_FINAL_SUITE_RESULTS.md).
 
 ## Luật giữa các phiên
 

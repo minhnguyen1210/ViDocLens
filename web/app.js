@@ -91,7 +91,12 @@
           caption.append(
             text("strong", item.question),
             document.createElement("br"),
-            text("span", item.status === "answered" ? "Trả lời: " + item.answer : "Từ chối: " + item.reason),
+            text(
+              "span",
+              item.status === "answered"
+                ? "Trả lời: " + item.answer
+                : REASONS[item.reason] || "Từ chối: " + item.reason
+            ),
             document.createElement("br"),
             text("span", "Chạy ngày " + item.run_date + ", release " + item.release, "muted"),
           );

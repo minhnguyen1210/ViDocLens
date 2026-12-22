@@ -49,6 +49,13 @@ def test_release_is_content_addressed_and_verify_detects_changes(tmp_path):
     assert "release_id" in release.verify_release(root, tampered)
 
 
+def test_dirty_paths_keep_first_character_of_unstaged_first_line():
+    # Porcelain v1 starts with a space for unstaged edits; stripping it cut "CHANGELOG.md".
+    text = " M CHANGELOG.md\nM  docs/STATUS.md\n?? docs/new file.md\n"
+    assert release.dirty_paths(text) == ["CHANGELOG.md", "docs/STATUS.md", "docs/new file.md"]
+    assert release.dirty_paths("") == []
+
+
 def test_release_refuses_missing_inputs(tmp_path):
     root = tree(tmp_path)
     (root / release.RELEASE_FILES[0]).unlink()

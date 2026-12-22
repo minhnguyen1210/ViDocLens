@@ -60,7 +60,13 @@ NEVER = (".env", ".git", "__pycache__")
 
 def _git(root, *args):
     out = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True)
-    return out.stdout.strip()
+    # Only trailing newlines: porcelain lines start with a status column that may be a space.
+    return out.stdout.rstrip("\n")
+
+
+def dirty_paths(porcelain: str) -> list[str]:
+    """Paths from ``git status --porcelain`` v1 output (two status columns, a space, the path)."""
+    return [line[3:] for line in porcelain.splitlines() if line.strip()]
 
 
 def canonical_sha256(value) -> str:
@@ -76,7 +82,7 @@ def build_release(root: Path, *, identity: dict, extra_files=(), image_id=None, 
         raise FileNotFoundError(f"release inputs missing: {missing}")
     git = git or {
         "commit": _git(root, "rev-parse", "HEAD"),
-        "dirty_paths": [line[3:] for line in _git(root, "status", "--porcelain").splitlines()],
+        "dirty_paths": dirty_paths(_git(root, "status", "--porcelain")),
     }
     components = {
         "git": git,

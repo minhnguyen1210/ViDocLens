@@ -1,5 +1,386 @@
 {
   "protocol": "vidoclens_web_gallery_v1",
-  "note": "Empty until precomputed results on new synthetic receipts are generated (ADR-P6-001 item 5).",
-  "items": []
+  "note": "Kết quả lưu sẵn trên hóa đơn tổng hợp mới; không phải inference trực tiếp, không dùng để chấm hay chọn cấu hình.",
+  "registration_sha256": "627034150618750c14d012e26d2adf8162171b3d484a9e1e173c9fe880411cf0",
+  "items": [
+    {
+      "image": "gallery/images/0001.jpg",
+      "question": "Tổng số tiền khách phải thanh toán là bao nhiêu?",
+      "status": "answered",
+      "answer": "318,500d",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "318,500d",
+          "boxes": [
+            {
+              "x0": 0.6283941039565555,
+              "y0": 0.6974272930648769,
+              "x1": 0.8122575640031032,
+              "y1": 0.743847874720358
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0001.jpg",
+      "question": "Hóa đơn được xuất vào ngày nào?",
+      "status": "answered",
+      "answer": "05-06-2026",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "05-06-2026",
+          "boxes": [
+            {
+              "x0": 0.2800620636152056,
+              "y0": 0.36577181208053694,
+              "x1": 0.4662529092319628,
+              "y1": 0.407158836689038
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0001.jpg",
+      "question": "Tên cửa hàng hoặc đơn vị bán in trên hóa đơn là gì?",
+      "status": "abstained",
+      "answer": null,
+      "reason": "teacher_verification_failed",
+      "evidence": [],
+      "source": "none",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0002.jpg",
+      "question": "Tổng số tiền khách phải thanh toán là bao nhiêu?",
+      "status": "abstained",
+      "answer": null,
+      "reason": "teacher_verification_failed",
+      "evidence": [],
+      "source": "none",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0002.jpg",
+      "question": "Hóa đơn được xuất vào ngày nào?",
+      "status": "answered",
+      "answer": "15 tháng 08 năm 2026",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "15 tháng 08 năm 2026",
+          "boxes": [
+            {
+              "x0": 0.33785714285714286,
+              "y0": 0.19336143308746048,
+              "x1": 0.5357142857142857,
+              "y1": 0.2191780821917808
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0002.jpg",
+      "question": "Tên cửa hàng hoặc đơn vị bán in trên hóa đơn là gì?",
+      "status": "abstained",
+      "answer": null,
+      "reason": "teacher_verification_failed",
+      "evidence": [],
+      "source": "none",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0003.jpg",
+      "question": "Tổng số tiền khách phải thanh toán là bao nhiêu?",
+      "status": "abstained",
+      "answer": null,
+      "reason": "teacher_verification_failed",
+      "evidence": [],
+      "source": "none",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0003.jpg",
+      "question": "Hóa đơn được xuất vào ngày nào?",
+      "status": "answered",
+      "answer": "2025-06-03",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "2025-06-03",
+          "boxes": [
+            {
+              "x0": 0.08921161825726141,
+              "y0": 0.38632478632478634,
+              "x1": 0.5373443983402489,
+              "y1": 0.4376068376068376
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0003.jpg",
+      "question": "Tên cửa hàng hoặc đơn vị bán in trên hóa đơn là gì?",
+      "status": "answered",
+      "answer": "Cà phê Phú Quý",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "Cà phê Phú Quý",
+          "boxes": [
+            {
+              "x0": 0.07676348547717843,
+              "y0": 0.07521367521367521,
+              "x1": 0.5975103734439834,
+              "y1": 0.15042735042735042
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0005.jpg",
+      "question": "Tổng số tiền khách phải thanh toán là bao nhiêu?",
+      "status": "answered",
+      "answer": "474,100",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "474,100",
+          "boxes": [
+            {
+              "x0": 0.6688034188034188,
+              "y0": 0.7004089979550102,
+              "x1": 0.9123931623931624,
+              "y1": 0.7259713701431493
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0005.jpg",
+      "question": "Hóa đơn được xuất vào ngày nào?",
+      "status": "answered",
+      "answer": "14/10/2025",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "14/10/2025",
+          "boxes": [
+            {
+              "x0": 0.08333333333333333,
+              "y0": 0.18098159509202455,
+              "x1": 0.7094017094017094,
+              "y1": 0.20756646216768918
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0005.jpg",
+      "question": "Tên cửa hàng hoặc đơn vị bán in trên hóa đơn là gì?",
+      "status": "answered",
+      "answer": "QUÁN ĂN TRÚC XANH",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "QUÁN ĂN TRÚC XANH",
+          "boxes": [
+            {
+              "x0": 0.16025641025641027,
+              "y0": 0.041922290388548056,
+              "x1": 0.3525641025641026,
+              "y1": 0.07157464212678936
+            },
+            {
+              "x0": 0.3418803418803419,
+              "y0": 0.0408997955010225,
+              "x1": 0.8418803418803419,
+              "y1": 0.07259713701431493
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0007.jpg",
+      "question": "Tổng số tiền khách phải thanh toán là bao nhiêu?",
+      "status": "answered",
+      "answer": "616,500",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "616,500",
+          "boxes": [
+            {
+              "x0": 0.5776045357902198,
+              "y0": 0.6921508664627931,
+              "x1": 0.6980864635010631,
+              "y1": 0.7212028542303772
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0007.jpg",
+      "question": "Hóa đơn được xuất vào ngày nào?",
+      "status": "answered",
+      "answer": "01/06/25",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "01/06/25",
+          "boxes": [
+            {
+              "x0": 0.5931963146704465,
+              "y0": 0.24057084607543322,
+              "x1": 0.6980864635010631,
+              "y1": 0.2650356778797146
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0007.jpg",
+      "question": "Tên cửa hàng hoặc đơn vị bán in trên hóa đơn là gì?",
+      "status": "answered",
+      "answer": "LÒ BÁNH BẢO AN",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "LÒ BÁNH BO AN",
+          "boxes": [
+            {
+              "x0": 0.3111268603827073,
+              "y0": 0.11569826707441386,
+              "x1": 0.5712260807937632,
+              "y1": 0.16870540265035677
+            },
+            {
+              "x0": 0.5570517363571935,
+              "y0": 0.1365953109072375,
+              "x1": 0.6194188518781006,
+              "y1": 0.16462793068297654
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0008.jpg",
+      "question": "Tổng số tiền khách phải thanh toán là bao nhiêu?",
+      "status": "answered",
+      "answer": "464,940",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "464,940",
+          "boxes": [
+            {
+              "x0": 0.6923076923076923,
+              "y0": 0.796923076923077,
+              "x1": 0.9145299145299145,
+              "y1": 0.84
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0008.jpg",
+      "question": "Hóa đơn được xuất vào ngày nào?",
+      "status": "answered",
+      "answer": "2025-05-05",
+      "reason": "teacher_verified",
+      "evidence": [
+        {
+          "schema_version": "1.0",
+          "text": "2025-05-05",
+          "boxes": [
+            {
+              "x0": 0.0811965811965812,
+              "y0": 0.34,
+              "x1": 0.7371794871794872,
+              "y1": 0.3769230769230769
+            }
+          ]
+        }
+      ],
+      "source": "teacher",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    },
+    {
+      "image": "gallery/images/0008.jpg",
+      "question": "Tên cửa hàng hoặc đơn vị bán in trên hóa đơn là gì?",
+      "status": "abstained",
+      "answer": null,
+      "reason": "teacher_verification_failed",
+      "evidence": [],
+      "source": "none",
+      "run_date": "2026-12-06",
+      "release": "4f4709c5826eac42"
+    }
+  ]
 }
